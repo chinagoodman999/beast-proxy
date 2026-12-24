@@ -47,9 +47,14 @@
 │   └── launchd/                      # macOS 自启 / 定时 plist 模板（cloudflared / cfst / sing-box）
 ├── deploy/
 │   ├── scripts/
-│   │   ├── server-setup.sh           # 服务端一键部署：装二进制 → 渲染配置 → 起 systemd → 放行端口
+│   │   ├── server-setup.sh           # 美国 VPS 一键部署：装二进制 → 渲染配置 → 起 systemd → 放行端口
+│   │   ├── hk-setup.sh               # 香港 VPS 一键部署：xray / sing-box / hysteria / nginx SNI / cf-tunnel
 │   │   └── gen-reality-keypair.sh    # 生成 Reality x25519 密钥对
-│   ├── hk-vps/README.md             # 香港 VPS 协议/端口/路径留档（脱敏）
+│   ├── hk-vps/
+│   │   ├── README.md                 # 香港 VPS 协议/端口/路径留档（脱敏）
+│   │   ├── conf/                     # xray / sing-box / hy2 配置模板
+│   │   ├── nginx/                    # 443 SNI 分流模板（stream 模块）
+│   │   └── systemd/                  # xray / sing-box-anytls / hysteria / cf-tunnel / iptables 单元
 │   └── us-aws/
 │       ├── README.md                  # 美国 VPS 部署留档
 │       ├── conf/                     # 服务端配置模板（hy2 / sing-box / xray，占位符）
@@ -186,15 +191,18 @@ vi .env
 # 3. 生成 Reality 密钥对（若无 xray/sing-box，可先跳过，用脚本装完再生成）
 bash deploy/scripts/gen-reality-keypair.sh
 
-# 4. 一键部署：装二进制 → 渲染配置 → 自签证书 → 起 systemd → 放行端口
+# 4a. 美国 AWS 一键部署：装二进制 → 渲染配置 → 自签证书 → 起 systemd → 放行端口
 sudo bash deploy/scripts/server-setup.sh
 
+# 4b. 香港一键部署：xray / sing-box anytls / hysteria2 / nginx 443 SNI 分流 / cf-tunnel
+sudo bash deploy/scripts/hk-setup.sh
+
 # 5. 核验
-systemctl status xray hysteria sing-box cloudflared
-ss -lntup | grep -E '8443|8444|8445|8446|8447'
+systemctl status xray sing-box-anytls hysteria cf-tunnel nginx
+ss -lntup | grep -E '443|8443|8444|8445|8446|8447'
 ```
 
-> 云厂商安全组（AWS 安全组 / 厂商防火墙）需在控制台**另外放行**对应端口，脚本只管本机 ufw。
+> 云厂商安全组（AWS 安全组 / 厂商防火墙）需在控制台**另外放行**对应端口，脚本只管本机 ufw / iptables。
 
 ### 6.2 客户端（Mac / 手机）
 
@@ -214,9 +222,9 @@ cp configs/clash-mac.example.yaml configs/clash-mac.yaml
 
 ### 6.4 部署边界（先说清）
 
-- **服务端**可做到「填 `.env` + 跑一个脚本」起服务；二进制下载走官方 latest release，架构若非 amd64 或版本有锁，改 `server-setup.sh` 顶部变量。
+- **服务端**可做到「填 `.env` + 跑一个脚本」起服务：美国 `server-setup.sh`、香港 `hk-setup.sh`；二进制下载走官方 latest release，架构若非 amd64 或版本有锁，改脚本顶部变量。
 - **客户端**是 GUI 导入：模板填好占位符后在 Verge / 手机客户端导入，无法纯命令行完成（手机尤其手动）。
-- 香港侧的 nginx 443 SNI 分流、cf-relay、openvpn 为历史遗留，见 `deploy/hk-vps/README.md`，未纳入一键脚本。
+- 香港侧 **cf-relay**（20001–20008 中继）、**webring 各 Web vhost**、openvpn 遗留不在一键脚本范围，详见 `deploy/hk-vps/README.md`。
 
 ## 七、维护步骤
 

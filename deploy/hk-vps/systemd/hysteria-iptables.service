@@ -1,0 +1,12 @@
+[Unit]
+Description=Allow Hysteria UDP port
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c '/sbin/iptables -C INPUT -p udp --dport 8443 -j ACCEPT 2>/dev/null || /sbin/iptables -A INPUT -p udp --dport 8443 -j ACCEPT'
+ExecStop=/sbin/iptables -D INPUT -p udp --dport 8443 -j ACCEPT
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

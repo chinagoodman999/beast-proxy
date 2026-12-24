@@ -1,0 +1,24 @@
+# 443 SNI 分流（nginx stream 模块）：
+# 指定 Web 入口域名 -> 本机 Web 入口 18445；其余 Reality 流量 -> xray 10443。
+# 纯代理场景（不跑 Web 入口）可删掉 webring_hk_entry 分支，default 全部走 xray。
+# 放到 /etc/nginx/stream.d/sni443.conf，并确保 nginx.conf 顶层 include stream.d/*.conf。
+
+map $ssl_preread_server_name $sni_backend {
+    <WEB_DOMAIN_1>   web_entry;
+    <WEB_DOMAIN_2>   web_entry;
+    default          xray_reality;
+}
+
+upstream web_entry      { server 127.0.0.1:18445; }
+upstream xray_reality   { server 127.0.0.1:10443; }
+
+server {
+    listen 443;
+    listen [::]:443;
+    ssl_preread on;
+    proxy_pass $sni_backend;
+    proxy_protocol on;
+    proxy_connect_timeout 5s;
+    proxy_timeout 12h;
+    proxy_socket_keepalive on;
+}

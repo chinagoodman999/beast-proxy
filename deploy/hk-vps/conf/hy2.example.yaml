@@ -1,0 +1,12 @@
+listen: "0.0.0.0:8443"
+tls:
+  cert: /etc/hysteria/server.crt
+  key: /etc/hysteria/server.key
+auth:
+  type: password
+  password: "<HK_HY2_PASSWORD>"
+masquerade:
+  type: proxy
+  proxy:
+    url: https://www.bing.com/
+    rewriteHost: true

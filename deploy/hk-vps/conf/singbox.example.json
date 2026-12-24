@@ -1,0 +1,26 @@
+{
+  "log": {
+    "level": "warn",
+    "timestamp": true
+  },
+  "inbounds": [
+    {
+      "type": "anytls",
+      "tag": "anytls-in",
+      "listen": "::",
+      "listen_port": 8445,
+      "users": [
+        { "password": "<HK_ANYTLS_PASSWORD>" }
+      ],
+      "tls": {
+        "enabled": true,
+        "server_name": "hk.local",
+        "certificate_path": "/root/certs/cert.pem",
+        "key_path": "/root/certs/key.pem"
+      }
+    }
+  ],
+  "outbounds": [
+    { "type": "direct" }
+  ]
+}
