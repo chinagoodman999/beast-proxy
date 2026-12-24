@@ -1,0 +1,12 @@
+[Unit]
+Description=Cloudflare Tunnel (US CF node)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/proxy/bin/cloudflared tunnel --url http://localhost:8447 --no-autoupdate
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

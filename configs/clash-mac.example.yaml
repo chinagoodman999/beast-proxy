@@ -1,0 +1,555 @@
+# Clash Verge 主配置（Mac，CFPilot 优选 + Warp 兜底 + Hiddify 出 Google）· 维护于 2026-12-23
+# Google/Gemini 走本地 Hiddify（socks5 127.0.0.1:12334），必须保持 Hiddify 运行
+# 用法：Clash Verge Rev -> 配置 -> 导入此文件 -> 启用 -> 开启 TUN 模式
+# 效果：只有 rules 里列出的应用走 Hiddify，其他全部直连
+
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+find-process-mode: always
+geodata-mode: true
+geodata-loader: memconservative
+geo-auto-update: true
+geo-update-interval: 24
+
+tun:
+  enable: true
+  stack: mixed
+  auto-route: true
+  auto-detect-interface: true
+  strict-route: true
+  dns-hijack:
+    - any:53
+
+dns:
+  enable: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  nameserver:
+    - 223.5.5.5
+    - 8.8.8.8
+  # WARP 校验域名不能进 fake-ip，否则 WARP 判定网络异常 → 关闭 40000 端口
+  fake-ip-filter:
+    - "+.cloudflareclient.com"
+    - "cloudflareclient.com"
+    - "+.cloudflare-dns.com"
+    - "cloudflare-dns.com"
+    - "+.argotunnel.com"
+    - "argotunnel.com"
+    - "+.cfargotunnel.com"
+
+proxies:
+  # usque-app：开源 WARP(MASQUE) 客户端，本地 HTTP 127.0.0.1:8080（SOCKS5 1080 曾因 fd/缓冲耗尽崩溃）
+  - name: usque
+    type: http
+    server: 127.0.0.1
+    port: 8080
+  # Hiddify 本地代理（仅代理服务模式，端口 12334）
+  # password 填 Hiddify 设置->入站->代理密钥（点眼睛图标查看）
+  - name: hiddify
+    type: socks5
+    server: 127.0.0.1
+    port: 12334
+    username: hiddify
+    password: <HIDDIFY_PASSWORD>
+    udp: true
+
+  - name: warp1
+    type: wireguard
+    server: 188.114.98.219
+    port: 2408
+    ip: 172.16.0.2
+    ipv6: 2606:4700:110:8eaf:d5e:f9a6:a099:83d5
+    private-key: <WARP_PRIVATE_KEY>
+    public-key: bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
+    allowed-ips: ['0.0.0.0/0', '::/0']
+    udp: true
+    mtu: 1280
+    remote-dns-resolve: true
+    dns: [1.1.1.1, 1.0.0.1]
+
+  - name: warp2
+    type: wireguard
+    server: 188.114.97.1
+    port: 2408
+    ip: 172.16.0.2
+    ipv6: 2606:4700:110:8eaf:d5e:f9a6:a099:83d5
+    private-key: <WARP_PRIVATE_KEY>
+    public-key: bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
+    allowed-ips: ['0.0.0.0/0', '::/0']
+    udp: true
+    mtu: 1280
+    remote-dns-resolve: true
+    dns: [1.1.1.1, 1.0.0.1]
+
+  - name: warp3
+    type: wireguard
+    server: 188.114.99.231
+    port: 2408
+    ip: 172.16.0.2
+    ipv6: 2606:4700:110:8eaf:d5e:f9a6:a099:83d5
+    private-key: <WARP_PRIVATE_KEY>
+    public-key: bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
+    allowed-ips: ['0.0.0.0/0', '::/0']
+    udp: true
+    mtu: 1280
+    remote-dns-resolve: true
+    dns: [1.1.1.1, 1.0.0.1]
+
+  - name: warp4
+    type: wireguard
+    server: 188.114.97.64
+    port: 2408
+    ip: 172.16.0.2
+    ipv6: 2606:4700:110:8eaf:d5e:f9a6:a099:83d5
+    private-key: <WARP_PRIVATE_KEY>
+    public-key: bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
+    allowed-ips: ['0.0.0.0/0', '::/0']
+    udp: true
+    mtu: 1280
+    remote-dns-resolve: true
+    dns: [1.1.1.1, 1.0.0.1]
+
+  - name: warp5
+    type: wireguard
+    server: 188.114.96.233
+    port: 2408
+    ip: 172.16.0.2
+    ipv6: 2606:4700:110:8eaf:d5e:f9a6:a099:83d5
+    private-key: <WARP_PRIVATE_KEY>
+    public-key: bmXOC+F1FxEMF9dyiK2H5/1SUtzH0JuVo51h2wPfgyo=
+    allowed-ips: ['0.0.0.0/0', '::/0']
+    udp: true
+    mtu: 1280
+    remote-dns-resolve: true
+    dns: [1.1.1.1, 1.0.0.1]
+
+
+
+
+  - name: "HK-Hy2 香港直连"
+    type: hysteria2
+    server: <HK_SERVER_IP>
+    port: 8443
+    password: "<HK_HY2_PASSWORD>"
+    sni: www.bing.com
+    skip-cert-verify: true
+  - name: "HK-Reality 香港Vision"
+    type: vless
+    server: <HK_SERVER_IP>
+    port: 443
+    uuid: "<HK_UUID>"
+    flow: xtls-rprx-vision
+    tls: true
+    servername: www.microsoft.com
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: "<HK_REALITY_PUBLIC_KEY>"
+      short-id: "<HK_REALITY_SHORT_ID>"
+      support-x25519mlkem768: true
+  - name: "HK-WS 香港直连"
+    type: vless
+    server: <HK_SERVER_IP>
+    port: 8443
+    uuid: "<HK_UUID>"
+    tls: true
+    servername: hk.local
+    skip-cert-verify: true
+    network: ws
+    ws-opts:
+      path: /ray
+      headers:
+        Host: hk.local
+  - name: "HK-AnyTLS 香港"
+    type: anytls
+    server: <HK_SERVER_IP>
+    port: 8445
+    password: "<HK_ANYTLS_PASSWORD>"
+    sni: hk.local
+    skip-cert-verify: true
+  - name: "HK-CF 香港隧道"
+    type: vless
+    server: <HK_TUNNEL_HOSTNAME>
+    port: 443
+    uuid: "<HK_UUID>"
+    tls: true
+    servername: <HK_TUNNEL_HOSTNAME>
+    network: ws
+    ws-opts:
+      path: /ray
+      headers:
+        Host: <HK_TUNNEL_HOSTNAME>
+  - name: "HK-CF 优选①"
+    type: vless
+    server: 104.17.163.33
+    port: 443
+    uuid: "<HK_UUID>"
+    tls: true
+    servername: <HK_TUNNEL_HOSTNAME>
+    network: ws
+    ws-opts:
+      path: /ray
+      headers:
+        Host: <HK_TUNNEL_HOSTNAME>
+  - name: "HK-CF 优选②"
+    type: vless
+    server: 104.16.57.147
+    port: 443
+    uuid: "<HK_UUID>"
+    tls: true
+    servername: <HK_TUNNEL_HOSTNAME>
+    network: ws
+    ws-opts:
+      path: /ray
+      headers:
+        Host: <HK_TUNNEL_HOSTNAME>
+  - name: "HK-CF 优选③"
+    type: vless
+    server: 104.17.159.173
+    port: 443
+    uuid: "<HK_UUID>"
+    tls: true
+    servername: <HK_TUNNEL_HOSTNAME>
+    network: ws
+    ws-opts:
+      path: /ray
+      headers:
+        Host: <HK_TUNNEL_HOSTNAME>
+
+  # ── 美国节点（AWS us-east-2 俄亥俄，凭据独立新生成）──
+  - name: "US-AnyTLS 美国"
+    type: anytls
+    server: <US_SERVER_IP>
+    port: 8446
+    password: "<US_ANYTLS_PASSWORD>"
+    sni: us.local
+    skip-cert-verify: true
+  - name: "US-WS 美国直连"
+    type: vless
+    server: <US_SERVER_IP>
+    port: 8445
+    uuid: "<US_UUID>"
+    tls: true
+    servername: us.local
+    skip-cert-verify: true
+    network: ws
+    ws-opts:
+      path: /ray
+      headers:
+        Host: us.local
+  - name: "US-Hy2 美国"
+    type: hysteria2
+    server: <US_SERVER_IP>
+    port: 8443
+    password: "<US_HY2_PASSWORD>"
+    sni: www.bing.com
+    skip-cert-verify: true
+  - name: "US-CF 美国隧道"
+    type: vless
+    server: <US_TUNNEL_HOSTNAME>
+    port: 443
+    uuid: "<US_UUID>"
+    tls: true
+    servername: <US_TUNNEL_HOSTNAME>
+    network: ws
+    ws-opts:
+      path: /ray
+      headers:
+        Host: <US_TUNNEL_HOSTNAME>
+  - name: "US-CF 优选①"
+    type: vless
+    server: 104.17.163.33
+    port: 443
+    uuid: "<US_UUID>"
+    tls: true
+    servername: <US_TUNNEL_HOSTNAME>
+    network: ws
+    ws-opts:
+      path: /ray
+      headers:
+        Host: <US_TUNNEL_HOSTNAME>
+  - name: "US-CF 优选②"
+    type: vless
+    server: 104.16.57.147
+    port: 443
+    uuid: "<US_UUID>"
+    tls: true
+    servername: <US_TUNNEL_HOSTNAME>
+    network: ws
+    ws-opts:
+      path: /ray
+      headers:
+        Host: <US_TUNNEL_HOSTNAME>
+  - name: "US-CF 优选③"
+    type: vless
+    server: 104.17.159.173
+    port: 443
+    uuid: "<US_UUID>"
+    tls: true
+    servername: <US_TUNNEL_HOSTNAME>
+    network: ws
+    ws-opts:
+      path: /ray
+      headers:
+        Host: <US_TUNNEL_HOSTNAME>
+  - name: "US-Reality 美国Vision"
+    type: vless
+    server: <US_SERVER_IP>
+    port: 8444
+    uuid: "<US_UUID>"
+    flow: xtls-rprx-vision
+    tls: true
+    servername: www.microsoft.com
+    client-fingerprint: chrome
+    reality-opts:
+      public-key: "<US_REALITY_PUBLIC_KEY>"
+      short-id: "<US_REALITY_SHORT_ID>"
+      support-x25519mlkem768: true
+
+proxy-providers:
+  cfpilot:
+    type: http
+    url: "https://<CFPILOT_PANEL_DOMAIN>/sub/<CFPILOT_TOKEN>?target=clash"
+    interval: 3600
+    path: ./cfpilot.yaml
+    health-check:
+      enable: true
+      url: https://cp.cloudflare.com/generate_204
+      interval: 300
+
+proxy-groups:
+  # ── 全局选线汇总（卡片第一位）──
+  - name: 全局线路
+    type: fallback
+    url: https://cp.cloudflare.com/generate_204
+    interval: 120
+    timeout: 5000
+    max-failed-times: 2
+    proxies: [CFPilot, 香港优选, 美国优选, usque, Hiddify, warp自动, DIRECT]
+  # ── 出口层（卡片在上）──
+  - name: Google出口
+    type: fallback
+    url: https://www.google.com/generate_204
+    interval: 120
+    max-failed-times: 3
+    proxies: [香港优选, 美国优选, Hiddify, usque, CFPilot, warp自动]
+  - name: Muse出口
+    type: fallback
+    url: https://muse.ai
+    interval: 60
+    timeout: 5000
+    max-failed-times: 3
+    proxies: [usque, CFPilot, Hiddify, 香港优选, 美国优选, warp自动]
+  - name: Cloudflare出口
+    type: fallback
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    max-failed-times: 2
+    proxies: [Hiddify, 香港优选, 美国优选, usque, CFPilot, warp自动]
+  - name: 网站出口
+    type: fallback
+    url: https://cp.cloudflare.com/generate_204
+    interval: 60
+    timeout: 5000
+    max-failed-times: 2
+    proxies: [usque, CFPilot, Hiddify, 香港优选, 美国优选, warp自动]
+  - name: GPT出口
+    type: fallback
+    url: https://chatgpt.com
+    interval: 120
+    timeout: 5000
+    max-failed-times: 3
+    proxies: [香港优选, 美国优选, Hiddify, CFPilot]
+  # ── 聚合节点层（卡片在下）──
+  - name: 美国优选
+    type: fallback
+    url: https://chatgpt.com
+    interval: 120
+    timeout: 5000
+    max-failed-times: 3
+    proxies: ["US-AnyTLS 美国", "US-WS 美国直连", "US-Hy2 美国", "US-CF 美国隧道", "US-CF 优选①", "US-CF 优选②", "US-CF 优选③", "US-Reality 美国Vision"]
+  - name: 香港优选
+    type: fallback
+    url: https://www.gstatic.com/generate_204
+    interval: 120
+    max-failed-times: 2
+    proxies: ["HK-AnyTLS 香港", "HK-WS 香港直连", "HK-Hy2 香港直连", "HK-CF 香港隧道", "HK-CF 优选①", "HK-CF 优选②", "HK-CF 优选③", "HK-Reality 香港Vision"]
+  - name: CFPilot
+    type: fallback
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    max-failed-times: 2
+    use: [cfpilot]
+  - name: warp自动
+    type: fallback
+    url: https://cp.cloudflare.com/generate_204
+    interval: 300
+    timeout: 8000
+    max-failed-times: 2
+    proxies: [warp1, warp2, warp3, warp4, warp5]
+  - name: Hiddify
+    type: select
+    proxies: [hiddify]
+rules:
+  # 苹果 APNs / 服务直连（窄口径，置顶防被 gfw 等规则误带）
+  - IP-CIDR,17.0.0.0/8,DIRECT,no-resolve
+  - DOMAIN-SUFFIX,apple.com,DIRECT
+  # cfst 测速进程直连：代理常开下测速不进代理，保证优选结果真实
+  - PROCESS-NAME,cfst,DIRECT
+  # cfst 下载测速域名直连，避免被出口组带到本地挂掉的代理
+  - DOMAIN,speed.cloudflare.com,DIRECT
+  - DOMAIN,cf.xiu2.xyz,DIRECT
+  # WARP 自我修复：WARP 守护进程的探测/握手流量必须直连，不能进代理
+  - PROCESS-NAME,CloudflareWARP,DIRECT
+  - PROCESS-NAME,usque-engine,DIRECT
+  - PROCESS-NAME,Usque,DIRECT
+  - PROCESS-NAME,cloudflared,DIRECT
+  - DOMAIN-SUFFIX,argotunnel.com,DIRECT
+  - DOMAIN,dsbot.chinazhangsan.ccwu.cc,DIRECT
+  - PROCESS-NAME,Cloudflare WARP,DIRECT
+  - DOMAIN-SUFFIX,cloudflareclient.com,DIRECT
+  - DOMAIN-SUFFIX,cloudflare-dns.com,DIRECT
+  - IP-CIDR,162.159.192.0/18,DIRECT,no-resolve
+  - PROCESS-NAME-WILDCARD,*codex*,GPT出口
+  - DOMAIN-SUFFIX,openai.com,GPT出口
+  - DOMAIN-SUFFIX,chatgpt.com,GPT出口
+  - DOMAIN-SUFFIX,openaiapi-site.azureedge.net,GPT出口
+  - DOMAIN-SUFFIX,oaiusercontent.com,GPT出口
+  - DOMAIN-SUFFIX,oaistatic.com,GPT出口
+  # 防回环：Hiddify 和 Clash Verge 本身必须直连
+  - PROCESS-NAME,Hiddify,DIRECT
+  - PROCESS-NAME,Clash Verge,DIRECT
+  - PROCESS-NAME-WILDCARD,*warp*,DIRECT
+  - PROCESS-NAME-WILDCARD,*Cloudflare*,DIRECT
+
+  # ===== 在这里加要走 Hiddify 的应用，一行一个 =====
+  # 格式：- PROCESS-NAME,进程名,hiddify
+  # 例子（把 # 去掉并改成你的应用）：
+  # - PROCESS-NAME,Microsoft Edge,hiddify
+  # - PROCESS-NAME,Google Chrome,hiddify
+  # - PROCESS-NAME,Telegram,hiddify
+  # 也可以按路径：- PROCESS-PATH,/Applications/某应用.app,hiddify
+
+  # 其他全部直连
+  - PROCESS-NAME-WILDCARD,*Gemini*,Google出口
+  - PROCESS-NAME-WILDCARD,*Antigravity*,Google出口
+  - PROCESS-NAME-WILDCARD,*language_server*,Google出口
+  - PROCESS-PATH-WILDCARD,*/Gemini.app/*,Google出口
+  - PROCESS-PATH-WILDCARD,*/Antigravity.app/*,Google出口
+  - DOMAIN,www.google.com,Google出口
+  - DOMAIN,accounts.google.com,Google出口
+  - DOMAIN,myaccount.google.com,Google出口
+  - DOMAIN,mail.google.com,Google出口
+  - DOMAIN,drive.google.com,Google出口
+  - DOMAIN,docs.google.com,Google出口
+  - DOMAIN,sheets.google.com,Google出口
+  - DOMAIN,slides.google.com,Google出口
+  - DOMAIN,calendar.google.com,Google出口
+  - DOMAIN,meet.google.com,Google出口
+  - DOMAIN,chat.google.com,Google出口
+  - DOMAIN,gemini.google.com,Google出口
+  - DOMAIN,notebooklm.google.com,Google出口
+  - DOMAIN,aistudio.google.com,Google出口
+  - DOMAIN,ai.google.dev,Google出口
+  - DOMAIN,antigravity.google,Google出口
+  - DOMAIN,cloud.google.com,Google出口
+  - DOMAIN,console.cloud.google.com,Google出口
+  - DOMAIN,play.google.com,Google出口
+  - DOMAIN,photos.google.com,Google出口
+  - DOMAIN,maps.google.com,Google出口
+  - DOMAIN,translate.google.com,Google出口
+  - DOMAIN,scholar.google.com,Google出口
+  - DOMAIN,news.google.com,Google出口
+  - DOMAIN,finance.google.com,Google出口
+  - DOMAIN,travel.google.com,Google出口
+  - DOMAIN,keep.google.com,Google出口
+  - DOMAIN,tasks.google.com,Google出口
+  - DOMAIN,contacts.google.com,Google出口
+  - DOMAIN,groups.google.com,Google出口
+  - DOMAIN,sites.google.com,Google出口
+  - DOMAIN,blogger.google.com,Google出口
+  - DOMAIN,developers.google.com,Google出口
+  - DOMAIN,firebase.google.com,Google出口
+  - DOMAIN,colab.research.google.com,Google出口
+  - DOMAIN,labs.google.com,Google出口
+  - DOMAIN,flow.google.com,Google出口
+  - DOMAIN,one.google.com,Google出口
+  - DOMAIN,payments.google.com,Google出口
+  - DOMAIN,pay.google.com,Google出口
+  - DOMAIN,wallet.google.com,Google出口
+  - DOMAIN,passwords.google.com,Google出口
+  - DOMAIN,security.google.com,Google出口
+  - DOMAIN,support.google.com,Google出口
+  - DOMAIN,policies.google.com,Google出口
+  - DOMAIN,www.gstatic.com,Google出口
+  - DOMAIN,ssl.gstatic.com,Google出口
+  - DOMAIN,fonts.gstatic.com,Google出口
+  - DOMAIN,maps.gstatic.com,Google出口
+  - DOMAIN,csi.gstatic.com,Google出口
+  - DOMAIN,www.googleapis.com,Google出口
+  - DOMAIN,fonts.googleapis.com,Google出口
+  - DOMAIN,maps.googleapis.com,Google出口
+  - DOMAIN,oauth2.googleapis.com,Google出口
+  - DOMAIN,generativelanguage.googleapis.com,Google出口
+  - DOMAIN,cloudaicompanion.googleapis.com,Google出口
+  - DOMAIN,cloudcode-pa.googleapis.com,Google出口
+  - DOMAIN,signaler-pa.googleapis.com,Google出口
+  - DOMAIN,storage.googleapis.com,Google出口
+  - DOMAIN,youtube.googleapis.com,Google出口
+  - DOMAIN,www.youtube.com,Google出口
+  - DOMAIN,m.youtube.com,Google出口
+  - DOMAIN,music.youtube.com,Google出口
+  - DOMAIN,studio.youtube.com,Google出口
+  - DOMAIN,tv.youtube.com,Google出口
+  - DOMAIN,youtu.be,Google出口
+  - DOMAIN,www.ytimg.com,Google出口
+  - DOMAIN,i.ytimg.com,Google出口
+  - DOMAIN,s.ytimg.com,Google出口
+  - DOMAIN,lh3.googleusercontent.com,Google出口
+  - DOMAIN,lh4.googleusercontent.com,Google出口
+  - DOMAIN,lh5.googleusercontent.com,Google出口
+  - DOMAIN,lh6.googleusercontent.com,Google出口
+  - DOMAIN,lh3.ggpht.com,Google出口
+  - DOMAIN,yt3.ggpht.com,Google出口
+  - DOMAIN,pagead2.googlesyndication.com,Google出口
+  - DOMAIN,ade.googlesyndication.com,Google出口
+  - DOMAIN,tpc.googlesyndication.com,Google出口
+  - DOMAIN,www.googletagmanager.com,Google出口
+  - DOMAIN,www.google-analytics.com,Google出口
+  - DOMAIN,www.googleadservices.com,Google出口
+  - DOMAIN,googleads.g.doubleclick.net,Google出口
+  - DOMAIN,static.doubleclick.net,Google出口
+  - DOMAIN,www.gmail.com,Google出口
+  - DOMAIN,imap.gmail.com,Google出口
+  - DOMAIN,smtp.gmail.com,Google出口
+  - DOMAIN,android.clients.google.com,Google出口
+  - DOMAIN,clients4.google.com,Google出口
+  - DOMAIN,clients6.google.com,Google出口
+  - DOMAIN,update.googleapis.com,Google出口
+  - DOMAIN,dl.google.com,Google出口
+  - DOMAIN,tools.google.com,Google出口
+  - DOMAIN,safebrowsing.googleapis.com,Google出口
+  - DOMAIN,optimizationguide-pa.googleapis.com,Google出口
+  - GEOSITE,google,Google出口
+  - DOMAIN-SUFFIX,google.com,Google出口
+  - DOMAIN-SUFFIX,googleapis.com,Google出口
+  - DOMAIN-SUFFIX,gstatic.com,Google出口
+  - DOMAIN-SUFFIX,googleusercontent.com,Google出口
+  - DOMAIN-SUFFIX,youtube.com,Google出口
+  - DOMAIN-SUFFIX,googlesyndication.com,Google出口
+  - DOMAIN-SUFFIX,googlevideo.com,Google出口
+  - DOMAIN-SUFFIX,ytimg.com,Google出口
+  - DOMAIN-SUFFIX,ggpht.com,Google出口
+  - DOMAIN-SUFFIX,doubleclick.net,Google出口
+  - DOMAIN-SUFFIX,gmail.com,Google出口
+  - DOMAIN-SUFFIX,update.googleapis.com,Google出口
+  - PROCESS-NAME-WILDCARD,*Muse*,Muse出口
+  - DOMAIN-SUFFIX,muse.ai,Muse出口
+  - DOMAIN-SUFFIX,cloudflare.com,Cloudflare出口
+  - GEOSITE,cloudflare,Cloudflare出口
+  - GEOSITE,gfw,网站出口
+  # ego 浏览器（网络进程是 ego Helper）：Google 系先命中上面的 Google出口，其余走网站出口
+  - PROCESS-NAME-WILDCARD,*ego*,网站出口
+  - MATCH,DIRECT

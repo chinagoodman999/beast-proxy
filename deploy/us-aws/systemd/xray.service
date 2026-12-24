@@ -1,0 +1,12 @@
+[Unit]
+Description=Xray (US nodes)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/proxy/bin/xray/xray run -config /opt/proxy/conf/xray.json
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

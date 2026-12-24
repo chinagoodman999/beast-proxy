@@ -1,0 +1,12 @@
+[Unit]
+Description=Hysteria2 (US nodes)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/proxy/bin/hysteria server -c /opt/proxy/conf/hy2.yaml
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

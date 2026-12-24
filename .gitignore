@@ -1,0 +1,33 @@
+# ── 凭据 / 密钥（绝不入库）──
+keys.json
+links.json
+*.token
+*.pem
+*.key
+*.secret
+
+# ── 构建产物 / 本地缓存 ──
+subscription/worker/dist/
+.wrangler/
+**/.wrangler/
+
+# ── 日志 / 测速结果 ──
+*.log
+logs/
+result.csv
+
+# ── 历史备份 ──
+*.bak-*
+*.bak
+
+# ── 二维码 / 图片 ──
+*.png
+*.jpg
+*.jpeg
+
+# ── 本地正式配置（只保留 *.example 模板）──
+configs/clash-mac.yaml
+configs/clash-ios.yaml
+
+# ── 临时工具目录 ──
+.tools/

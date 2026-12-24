@@ -1,0 +1,12 @@
+listen: "0.0.0.0:8443"
+tls:
+  cert: /opt/proxy/certs/cert.pem
+  key: /opt/proxy/certs/key.pem
+auth:
+  type: password
+  password: "<US_HY2_PASSWORD>"
+masquerade:
+  type: proxy
+  proxy:
+    url: https://www.bing.com/
+    rewriteHost: true
