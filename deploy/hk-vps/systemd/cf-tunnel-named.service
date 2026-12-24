@@ -1,0 +1,14 @@
+[Unit]
+Description=Cloudflare Named Tunnel (token mode, fixed hostname)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/cloudflared/tunnel.env
+ExecStart=/usr/local/bin/cloudflared tunnel run --token ${TUNNEL_TOKEN} --no-autoupdate
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

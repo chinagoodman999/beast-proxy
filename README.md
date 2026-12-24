@@ -54,11 +54,11 @@
 │   │   ├── README.md                 # 香港 VPS 协议/端口/路径留档（脱敏）
 │   │   ├── conf/                     # xray / sing-box / hy2 配置模板
 │   │   ├── nginx/                    # 443 SNI 分流模板（stream 模块）
-│   │   └── systemd/                  # xray / sing-box-anytls / hysteria / cf-tunnel / iptables 单元
+│   │   └── systemd/                  # xray / sing-box-anytls / hysteria / cf-tunnel(临时+命名) / iptables 单元
 │   └── us-aws/
 │       ├── README.md                  # 美国 VPS 部署留档
 │       ├── conf/                     # 服务端配置模板（hy2 / sing-box / xray，占位符）
-│       └── systemd/                  # xray / hysteria / sing-box / cloudflared 单元
+│       └── systemd/                  # xray / hysteria / sing-box / cloudflared(临时+命名) 单元
 └── docs/
     ├── security-hardening.md        # 防蹭排查与凭据轮换留档
     ├── tunnel-migration.md          # Cloudflare Tunnel 迁移留档
@@ -233,7 +233,7 @@ cp configs/clash-mac.example.yaml configs/clash-mac.yaml
 | 环节 | 说明 | 能否命令行 |
 |---|---|---|
 | 云厂商安全组 | AWS 安全组 / 厂商防火墙放行 TCP/UDP 端口；脚本只管本机 ufw/iptables | ❌ 控制台手动 |
-| 固定隧道域名 | 命名隧道要在 CF 账号建隧道、绑自有子域、拿 token；临时 quick tunnel 域名随机、重启就变 | ❌ 控制台或带 Zone/DNS 权限的 API；脚本只消费已有 token |
+| 固定隧道域名 | 命名隧道要在 CF 账号建隧道、绑自有子域、拿 token；脚本已支持 token 模式，填 `HK/US_TUNNEL_TOKEN` 即切固定域名 | ❌ 建隧道需控制台或带 Zone/DNS 权限的 API；脚本只消费已有 token |
 | 客户端导入 | 模板填好占位符后在 Verge / 手机客户端 GUI 导入 | ❌ GUI 手动 |
 | 客户端凭据回填 | 服务端脚本回显的 UUID、公钥、密码、shortId 需手工填回客户端 yaml（脚本生成在服务端，不写回客户端模板） | ❌ 手工 |
 | WARP 私钥 / Hiddify 密钥 / CFPilot token·域名 | 来自各自独立组件（wgcf 注册、hiddify 入站、CFPilot 面板），未纳入自动生成 | ❌ 外部获取 |

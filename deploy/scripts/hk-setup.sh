@@ -144,9 +144,24 @@ fi
 
 # ---------- 5. systemd ----------
 echo "==> 安装并启用 systemd 服务"
-for u in xray sing-box-anytls hysteria cf-tunnel xray-iptables hysteria-iptables; do
+for u in xray sing-box-anytls hysteria xray-iptables hysteria-iptables; do
   $SUDO cp "$HK/systemd/$u.service" "/etc/systemd/system/$u.service"
 done
+
+# 隧道：填了 HK_TUNNEL_TOKEN 走命名隧道（固定域名），否则临时 quick tunnel（域名随机）
+if [[ -n "${HK_TUNNEL_TOKEN:-}" ]]; then
+  $SUDO mkdir -p /etc/cloudflared
+  $SUDO tee /etc/cloudflared/tunnel.env >/dev/null <<EOF
+TUNNEL_TOKEN=${HK_TUNNEL_TOKEN}
+EOF
+  $SUDO chmod 600 /etc/cloudflared/tunnel.env
+  $SUDO cp "$HK/systemd/cf-tunnel-named.service" /etc/systemd/system/cf-tunnel.service
+  echo "==> 隧道：命名隧道（token 模式，固定域名）"
+else
+  $SUDO cp "$HK/systemd/cf-tunnel.service" /etc/systemd/system/cf-tunnel.service
+  echo "==> 隧道：临时 quick tunnel（域名随机、重启即变；填 HK_TUNNEL_TOKEN 即固定域名）"
+fi
+
 $SUDO systemctl daemon-reload
 for u in xray sing-box-anytls hysteria cf-tunnel; do
   $SUDO systemctl enable --now "$u"

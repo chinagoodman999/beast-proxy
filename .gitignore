@@ -4,6 +4,7 @@ links.json
 .env
 .env.local
 .env.*.local
+tunnel.env
 !.env.example
 *.token
 *.pem

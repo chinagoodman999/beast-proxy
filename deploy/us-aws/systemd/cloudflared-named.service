@@ -1,0 +1,13 @@
+[Unit]
+Description=Cloudflare Named Tunnel (US, token mode, fixed hostname)
+After=network.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/cloudflared/tunnel.env
+ExecStart=/opt/proxy/bin/cloudflared tunnel run --token ${TUNNEL_TOKEN} --no-autoupdate
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

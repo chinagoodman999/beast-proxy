@@ -125,9 +125,24 @@ render hy2.example.yaml     hy2.yaml
 
 # ---------- 6. 安装 systemd 单元 ----------
 echo "==> 安装 systemd 服务"
-for svc in xray hysteria sing-box cloudflared; do
+for svc in xray hysteria sing-box; do
   $sudo cp "$REPO_ROOT/deploy/us-aws/systemd/$svc.service" "/etc/systemd/system/$svc.service"
 done
+
+# 隧道：填了 US_TUNNEL_TOKEN 走命名隧道（固定域名），否则临时 quick tunnel（域名随机）
+if [[ -n "${US_TUNNEL_TOKEN:-}" ]]; then
+  $sudo mkdir -p /etc/cloudflared
+  $sudo tee /etc/cloudflared/tunnel.env >/dev/null <<EOF
+TUNNEL_TOKEN=${US_TUNNEL_TOKEN}
+EOF
+  $sudo chmod 600 /etc/cloudflared/tunnel.env
+  $sudo cp "$REPO_ROOT/deploy/us-aws/systemd/cloudflared-named.service" /etc/systemd/system/cloudflared.service
+  echo "==> 隧道：命名隧道（token 模式，固定域名）"
+else
+  $sudo cp "$REPO_ROOT/deploy/us-aws/systemd/cloudflared.service" /etc/systemd/system/cloudflared.service
+  echo "==> 隧道：临时 quick tunnel（域名随机、重启即变；填 US_TUNNEL_TOKEN 即固定域名）"
+fi
+
 $sudo systemctl daemon-reload
 for svc in xray hysteria sing-box cloudflared; do
   $sudo systemctl enable --now "$svc"

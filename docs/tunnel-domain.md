@@ -35,13 +35,22 @@ cloudflared tunnel --url http://127.0.0.1:8444
 
 ## 本仓库现状
 
-- 两台 VPS 的 `cf-tunnel` 单元当前是**临时 quick tunnel**（`--url http://127.0.0.1:8444`），域名随机。
+- 两台 VPS 的隧道单元支持两种形态，按 `.env` 是否填 token 自动切换：
+  - **留空 token**：临时 quick tunnel（`--url http://127.0.0.1:8444/8447`），域名随机、重启即变。
+  - **填了 token**：命名隧道（`tunnel run --token <TOKEN>`），域名固定；脚本把 token 写入 `/etc/cloudflared/tunnel.env`（权限 600），systemd 单元通过 `EnvironmentFile` 读取。
 - 客户端模板里的 `<HK_TUNNEL_HOSTNAME>` / `<US_TUNNEL_HOSTNAME>`：
   - 临时隧道：服务端起来后从隧道日志取新域名，**手工回填**；
   - 命名隧道：一次填好，之后不再动。
 
-## 脚本自动化边界（为什么域名不能"随机固定"）
+### 命名隧道落地步骤（本仓库）
 
-- Quick tunnel 的域名是 CF 侧分配的临时名，脚本拿不到稳定值，也无法保留——这是形态决定的，不是脚本没写。
-- 命名隧道的 token 与主机名需要在 CF 控制台（或带 Zone/DNS 权限的 CF API）创建；部署脚本只能**消费**已有的 token 起服务，不能替你在 CF 账号里凭空建一条固定隧道。
+1. CF 控制台 **Zero Trust → Networks → Tunnels → 创建隧道**，复制隧道 token。
+2. 填入 `.env`：香港 `HK_TUNNEL_TOKEN=<token>`，美国 `US_TUNNEL_TOKEN=<token>`。
+3. 在隧道公共主机名绑定子域（如 `ws1.example.com`）→ 回源 `http://127.0.0.1:8444`（HK）/ `8447`（US）。
+4. 重跑对应部署脚本，隧道单元即切换为 token 模式；客户端模板的隧道域名填绑定好的子域。
+
+## 脚本自动化边界（为什么建隧道仍要控制台）
+
+- Quick tunnel 的域名是 CF 侧分配的临时名，脚本拿不到稳定值，也无法保留——这是形态决定的。
+- 命名隧道的 token 与主机名需要在 CF 控制台（或带 Zone/DNS 权限的 CF API）创建；部署脚本只能**消费**已有的 token 起服务，不能替你在 CF 账号里凭空建隧道。
 - 结论：要长期用，就走命名隧道；临时隧道只留作调试退路。
