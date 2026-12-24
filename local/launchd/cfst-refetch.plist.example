@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.cutandai.cfst-refetch</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string><HOME>/.local/share/cfopt/refresh-cfst.py</string>
+  </array>
+  <!-- 每天定时优选一次；需要更密可改成多个 StartCalendarInterval -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>4</integer>
+    <key>Minute</key>
+    <integer>17</integer>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>StandardOutPath</key>
+  <string><HOME>/.local/share/cfopt/refresh.log</string>
+  <key>StandardErrorPath</key>
+  <string><HOME>/.local/share/cfopt/refresh.err.log</string>
+</dict>
+</plist>

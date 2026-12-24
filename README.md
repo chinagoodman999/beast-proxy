@@ -32,6 +32,7 @@
 .
 ├── README.md                        # 本文件
 ├── .gitignore
+├── .env.example                     # 服务端部署变量模板（凭据集中填写，.env 不入库）
 ├── configs/
 │   ├── clash-mac.example.yaml        # Mac 客户端配置模板（占位符）
 │   └── clash-ios.example.yaml       # iOS 客户端配置模板（无本地进程项）
@@ -40,7 +41,14 @@
 │   └── worker/
 │       ├── worker.js                 # CF Worker 模板源码（配置/钥匙由构建注入）
 │       └── build.js                 # 构建脚本：内嵌配置与钥匙 → dist/worker.js、Pages Functions
+├── local/
+│   ├── sing-box/config.example.json # 本地 sing-box 出站配置模板（urltest 选 hy2/reality）
+│   ├── cfst/refresh-cfst.py          # CF 边缘 IP 优选脚本（二次下载校验，路径环境变量可覆盖）
+│   └── launchd/                      # macOS 自启 / 定时 plist 模板（cloudflared / cfst / sing-box）
 ├── deploy/
+│   ├── scripts/
+│   │   ├── server-setup.sh           # 服务端一键部署：装二进制 → 渲染配置 → 起 systemd → 放行端口
+│   │   └── gen-reality-keypair.sh    # 生成 Reality x25519 密钥对
 │   ├── hk-vps/README.md             # 香港 VPS 协议/端口/路径留档（脱敏）
 │   └── us-aws/
 │       ├── README.md                  # 美国 VPS 部署留档
@@ -51,19 +59,34 @@
     └── tunnel-migration.md           # Cloudflare Tunnel 迁移留档
 ```
 
-## 三、本机使用的软件 / 进程
+## 三、软件清单
+
+### 3.1 本机客户端 / 辅助软件
 
 | 组件 | 作用 | 本地监听 / 说明 |
 |---|---|---|
 | Clash Verge Rev | 主客户端，mihomo 内核 | mixed-port `7890`，TUN 模式，fake-ip |
 | Hiddify | Google / Gemini 出口 | SOCKS5 `127.0.0.1:12334`，入站代理密钥占位 `<HIDDIFY_PASSWORD>` |
 | usque | WARP（MASQUE）客户端 | HTTP `127.0.0.1:8080`（SOCKS5 1080 曾因 fd/缓冲耗尽崩溃，弃用） |
+| sing-box | 本地备用出站（urltest 选 hy2/reality） | mixed `127.0.0.1:18080`，配置见 `local/sing-box/` |
 | cloudflared | 内网穿透隧道 | token 模式，LaunchAgent 开机自启 |
 | CFPilot | CF 优选节点 provider | http provider，定时拉取，健康检查 |
 | cfst（CloudflareSpeedTest） | CF 边缘 IP 优选 | 测速进程与下载域名规则直连，launchd 定时跑一轮 |
 | Node.js | 跑本地订阅后端 | 见 `subscription/local-server.js` |
 
 > 本机代理端口全部只监听回环、`allow-lan: false`，局域网/公网不可直连。
+
+### 3.2 服务端软件（VPS）
+
+| 软件 | 职责 | 部署位置 |
+|---|---|---|
+| xray | vless Reality Vision / WS-TLS / WS-CF 回源 | `/opt/proxy/bin/xray`，配置 `/opt/proxy/conf/xray.json` |
+| sing-box | anytls 入站 | `/opt/proxy/bin/sing-box`，配置 `/opt/proxy/conf/singbox.json` |
+| hysteria2 | hysteria2 入站 | `/opt/proxy/bin/hysteria`，配置 `/opt/proxy/conf/hy2.yaml` |
+| cloudflared | CF 临时隧道回源（ws-cf） | `/opt/proxy/bin/cloudflared` |
+| nginx | 443 SNI 分流（香港侧）/ 反代 | 系统包，见 `deploy/hk-vps/` |
+
+> 二进制版本与下载来源以 `deploy/scripts/server-setup.sh` 顶部变量为准；新增服务端软件先在脚本补安装函数。
 
 ## 四、客户端配置
 
@@ -148,15 +171,56 @@ cp configs/clash-mac.example.yaml configs/clash-mac.yaml
 
 > 线上 Pages 后端状态以 CF 控制台为准；本仓库只提供源码与模板。
 
-## 六、服务端部署
+## 六、快速开始（命令行部署）
 
-- **香港 VPS**：见 `deploy/hk-vps/README.md`（协议 / 端口 / 配置路径 / Reality 排障要点）。
-- **美国 AWS**：见 `deploy/us-aws/README.md`，服务端配置模板在 `deploy/us-aws/conf/`，
-  systemd 单元在 `deploy/us-aws/systemd/`。上线时把 `*.example` 复制为正式配置、填占位符，再重启对应服务。
+### 6.1 服务端（VPS，Ubuntu/Debian amd64）
 
-## 七、复现 / 维护步骤
+```bash
+# 1. 拉取仓库
+git clone <REPO_URL> && cd <REPO_DIR>
 
-1. **服务端**：按 `deploy/` 文档在两台 VPS 装好 xray / sing-box / hysteria / cloudflared，填真实凭据，启用 systemd。
+# 2. 复制变量模板并填写凭据（UUID / 密码 / Reality 密钥等）
+cp .env.example .env
+vi .env
+
+# 3. 生成 Reality 密钥对（若无 xray/sing-box，可先跳过，用脚本装完再生成）
+bash deploy/scripts/gen-reality-keypair.sh
+
+# 4. 一键部署：装二进制 → 渲染配置 → 自签证书 → 起 systemd → 放行端口
+sudo bash deploy/scripts/server-setup.sh
+
+# 5. 核验
+systemctl status xray hysteria sing-box cloudflared
+ss -lntup | grep -E '8443|8444|8445|8446|8447'
+```
+
+> 云厂商安全组（AWS 安全组 / 厂商防火墙）需在控制台**另外放行**对应端口，脚本只管本机 ufw。
+
+### 6.2 客户端（Mac / 手机）
+
+```bash
+# Mac：复制模板，填占位符后导入 Clash Verge Rev
+cp configs/clash-mac.example.yaml configs/clash-mac.yaml
+# 填好 <HK_SERVER_IP> <US_SERVER_IP> <HK_UUID> <US_UUID> 等占位符
+```
+
+- iOS：`configs/clash-ios.example.yaml` 另存后填入，导入手机客户端（手机无本地进程项）。
+- 本地 sing-box 备用出站：`local/sing-box/config.example.json` 另存为 `config.json` 填占位符。
+
+### 6.3 本地辅助（可选）
+
+- CF 边缘 IP 优选：`local/cfst/refresh-cfst.py`，路径用环境变量覆盖；定时任务见 `local/launchd/cfst-refetch.plist.example`。
+- 隧道 / sing-box 自启：把 `local/launchd/*.example` 里的 `<HOME>`、`<TUNNEL_TOKEN>` 替换后放入 `~/Library/LaunchAgents/`。
+
+### 6.4 部署边界（先说清）
+
+- **服务端**可做到「填 `.env` + 跑一个脚本」起服务；二进制下载走官方 latest release，架构若非 amd64 或版本有锁，改 `server-setup.sh` 顶部变量。
+- **客户端**是 GUI 导入：模板填好占位符后在 Verge / 手机客户端导入，无法纯命令行完成（手机尤其手动）。
+- 香港侧的 nginx 443 SNI 分流、cf-relay、openvpn 为历史遗留，见 `deploy/hk-vps/README.md`，未纳入一键脚本。
+
+## 七、维护步骤
+
+1. **服务端**：改 `.env` 后重跑 `server-setup.sh`，或手动改 `CONF_DIR` 配置后 `systemctl restart <svc>`。
 2. **客户端**：复制 `configs/*.example.yaml`，填占位符，导入 Clash Verge / 手机客户端。
 3. **优选 IP**：本机跑 cfst 直连优选 CF 边缘 IP，把可用边缘 IP 落到地区聚合组。
 4. **订阅后端**：本地跑 `local-server.js` 调试；边缘常驻用 `build.js` 构建后部署到 CF Worker / Pages Functions。

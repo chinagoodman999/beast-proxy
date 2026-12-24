@@ -1,6 +1,9 @@
 # ── 凭据 / 密钥（绝不入库）──
 keys.json
 links.json
+.env
+.env.*
+! .env.example
 *.token
 *.pem
 *.key
