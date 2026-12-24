@@ -1,4 +1,4 @@
-# 牛逼代理王
+# 牛逼代理王 · beast-proxy
 
 一套自建代理体系留档：**客户端 Clash/mihomo 编排 + 两台 VPS 服务端（香港 / 美国 AWS）+ 订阅后端（本地 Node / CF Worker）+ 本地辅助工具**。
 
