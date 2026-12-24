@@ -61,7 +61,9 @@
 │       └── systemd/                  # xray / hysteria / sing-box / cloudflared 单元
 └── docs/
     ├── security-hardening.md        # 防蹭排查与凭据轮换留档
-    └── tunnel-migration.md           # Cloudflare Tunnel 迁移留档
+    ├── tunnel-migration.md          # Cloudflare Tunnel 迁移留档
+    ├── tunnel-domain.md              # 临时隧道随机域名 vs 命名隧道固定域名
+    └── cfpilot.md                   # CFPilot 上游开源面板对接说明
 ```
 
 ## 三、软件清单
@@ -120,7 +122,7 @@ cp configs/clash-mac.example.yaml configs/clash-mac.yaml
 | `<HK_REALITY_SHORT_ID>` / `<US_REALITY_SHORT_ID>` | Reality shortId |
 | `<WARP_PRIVATE_KEY>` | WARP WireGuard 私钥 |
 | `<HIDDIFY_PASSWORD>` | hiddify 入站代理密钥 |
-| `<HK_TUNNEL_HOSTNAME>` / `<US_TUNNEL_HOSTNAME>` | CF 临时隧道域名 |
+| `<HK_TUNNEL_HOSTNAME>` / `<US_TUNNEL_HOSTNAME>` | CF 隧道域名（临时隧道随机 / 命名隧道固定，见 `docs/tunnel-domain.md`） |
 | `<CFPILOT_TOKEN>` / `<CFPILOT_PANEL_DOMAIN>` | CFPilot provider token 与面板域名 |
 
 ### 出口编排与探测目标分层
@@ -184,11 +186,11 @@ cp configs/clash-mac.example.yaml configs/clash-mac.yaml
 # 1. 拉取仓库
 git clone <REPO_URL> && cd <REPO_DIR>
 
-# 2. 复制变量模板并填写凭据（UUID / 密码 / Reality 密钥等）
+# 2. 复制变量模板：UUID / 密码 / Reality 密钥对留空即自动生成，想自定义再填
 cp .env.example .env
-vi .env
+vi .env   # 非凭据项（服务端 IP、域名、端口、目录等）按需填；凭据留空即可
 
-# 3. 生成 Reality 密钥对（若无 xray/sing-box，可先跳过，用脚本装完再生成）
+# 3. （可选）手动生成 Reality 密钥对；脚本装完 xray 后会自动生成并在结尾回显公钥
 bash deploy/scripts/gen-reality-keypair.sh
 
 # 4a. 美国 AWS 一键部署：装二进制 → 渲染配置 → 自签证书 → 起 systemd → 放行端口
@@ -223,8 +225,10 @@ cp configs/clash-mac.example.yaml configs/clash-mac.yaml
 ### 6.4 部署边界（先说清）
 
 - **服务端**可做到「填 `.env` + 跑一个脚本」起服务：美国 `server-setup.sh`、香港 `hk-setup.sh`；二进制下载走官方 latest release，架构若非 amd64 或版本有锁，改脚本顶部变量。
+- **凭据自动生成**：`.env` 里 UUID、两段密码、Reality shortId、Reality 密钥对留空即由脚本随机生成，部署结尾回显公钥/密码；已填的值不覆盖。
+- **隧道域名**：临时 quick tunnel 域名随机、重启就变，只适合调试；长期固定域名需走命名隧道（自有域名托管在 CF 账号），详见 `docs/tunnel-domain.md`。
 - **客户端**是 GUI 导入：模板填好占位符后在 Verge / 手机客户端导入，无法纯命令行完成（手机尤其手动）。
-- 香港侧 **cf-relay**（20001–20008 中继）、**webring 各 Web vhost**、openvpn 遗留不在一键脚本范围，详见 `deploy/hk-vps/README.md`。
+- **香港侧** **cf-relay**（20001–20008 中继）、**webring 各 Web vhost**、openvpn 遗留不在一键脚本范围，详见 `deploy/hk-vps/README.md`。
 
 ## 七、维护步骤
 

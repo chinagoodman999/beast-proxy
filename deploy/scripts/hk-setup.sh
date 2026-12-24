@@ -22,11 +22,16 @@ HK="$REPO_ROOT/deploy/hk-vps"
 
 [[ "$(id -u)" -eq 0 ]] && SUDO="" || SUDO="sudo"
 
-: "${HK_UUID:?缺 HK_UUID}"
-: "${HK_REALITY_PRIVATE_KEY:?缺 HK_REALITY_PRIVATE_KEY}"
-: "${HK_REALITY_SHORT_ID:?缺 HK_REALITY_SHORT_ID}"
-: "${HK_HY2_PASSWORD:?缺 HK_HY2_PASSWORD}"
-: "${HK_ANYTLS_PASSWORD:?缺 HK_ANYTLS_PASSWORD}"
+# ---------- 凭据空值自动生成（已填的不覆盖；Reality 私钥待装完 xray 再生成）----------
+gen_uuid() { cat /proc/sys/kernel/random/uuid; }
+gen_pw() { openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 24; }
+gen_shortid() { openssl rand -hex 8; }
+HK_UUID="${HK_UUID:-$(gen_uuid)}"
+HK_HY2_PASSWORD="${HK_HY2_PASSWORD:-$(gen_pw)}"
+HK_ANYTLS_PASSWORD="${HK_ANYTLS_PASSWORD:-$(gen_pw)}"
+HK_REALITY_SHORT_ID="${HK_REALITY_SHORT_ID:-$(gen_shortid)}"
+HK_REALITY_PRIVATE_KEY="${HK_REALITY_PRIVATE_KEY:-}"
+HK_REALITY_PUBLIC_KEY="${HK_REALITY_PUBLIC_KEY:-}"
 
 # ---------- 1. 依赖 ----------
 echo "==> 安装基础依赖"
@@ -63,6 +68,16 @@ install_cloudflared() {
   $SUDO chmod +x /usr/local/bin/cloudflared
 }
 install_xray; install_singbox; install_hysteria; install_cloudflared
+
+# ---------- 2.5 生成 Reality 密钥对（未填则自动）----------
+if [[ -z "$HK_REALITY_PRIVATE_KEY" ]]; then
+  KV="$(/usr/local/bin/xray x25519 2>/dev/null || true)"
+  HK_REALITY_PRIVATE_KEY="$(echo "$KV" | sed -nE 's/.*Private[ _]?[Kk]ey:[[:space:]]*//p' | head -1)"
+  HK_REALITY_PUBLIC_KEY="$(echo "$KV" | sed -nE 's/.*Public[ _]?[Kk]ey:[[:space:]]*//p' | head -1)"
+  if [[ -z "$HK_REALITY_PRIVATE_KEY" || -z "$HK_REALITY_PUBLIC_KEY" ]]; then
+    echo "!! Reality 密钥对生成失败，请手动运行 /usr/local/bin/xray x25519 并填回 .env"; exit 1
+  fi
+fi
 
 # ---------- 3. 证书 ----------
 echo "==> 准备证书"
@@ -121,3 +136,11 @@ echo "==> 完成。核验："
 echo "  systemctl status xray sing-box-anytls hysteria cf-tunnel nginx"
 echo "  ss -lntup | grep -E '443|8443|8444|8445'; ss -lnudp | grep 8443"
 echo "提示：云厂商安全组需另放行 TCP 443/8443/8445、UDP 8443。"
+
+echo
+echo "==> 凭据回显（客户端配置需要填，妥善保存；私钥只在服务端）"
+echo "  UUID            = $HK_UUID"
+echo "  Reality 公钥    = $HK_REALITY_PUBLIC_KEY"
+echo "  Reality shortId = $HK_REALITY_SHORT_ID"
+echo "  hy2 密码        = $HK_HY2_PASSWORD"
+echo "  anytls 密码     = $HK_ANYTLS_PASSWORD"

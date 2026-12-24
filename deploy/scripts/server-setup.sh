@@ -28,6 +28,19 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 need_sudo() { [[ "$(id -u)" -eq 0 ]] && sudo="" || sudo="sudo"; }
 need_sudo
 
+# ---------- 凭据空值自动生成（已填的不覆盖）----------
+gen_uuid() { cat /proc/sys/kernel/random/uuid; }
+gen_pw() { openssl rand -base64 24 | tr -dc 'A-Za-z0-9' | head -c 24; }
+gen_shortid() { openssl rand -hex 8; }
+
+UUID="${UUID:-$(gen_uuid)}"
+HY2_PASSWORD="${HY2_PASSWORD:-$(gen_pw)}"
+ANYTLS_PASSWORD="${ANYTLS_PASSWORD:-$(gen_pw)}"
+REALITY_SHORT_ID="${REALITY_SHORT_ID:-$(gen_shortid)}"
+# Reality 私钥/公钥依赖已安装的 xray/sing-box，装完二进制后再生成（见下文）。
+
+echo "==> 部署凭据（未在 .env 填写的已自动生成，结尾会回显）"
+
 # ---------- 2. 依赖 ----------
 echo "==> 安装基础依赖"
 $sudo apt-get update -y
@@ -72,6 +85,17 @@ install_cloudflared() {
 }
 
 install_xray; install_singbox; install_hysteria; install_cloudflared
+
+# ---------- 3.5 生成 Reality 密钥对（未填则自动，xray x25519）----------
+if [[ -z "${REALITY_PRIVATE_KEY:-}" ]]; then
+  KV="$("$BIN_DIR/xray" x25519 2>/dev/null || true)"
+  REALITY_PRIVATE_KEY="$(echo "$KV" | sed -nE 's/.*Private[ _]?[Kk]ey:[[:space:]]*//p' | head -1)"
+  REALITY_PUBLIC_KEY="$(echo "$KV" | sed -nE 's/.*Public[ _]?[Kk]ey:[[:space:]]*//p' | head -1)"
+  if [[ -z "$REALITY_PRIVATE_KEY" || -z "$REALITY_PUBLIC_KEY" ]]; then
+    echo "!! Reality 密钥对生成失败，请手动运行 $BIN_DIR/xray x25519 并填回 .env"; exit 1
+  fi
+fi
+REALITY_PUBLIC_KEY="${REALITY_PUBLIC_KEY:-}"
 
 # ---------- 4. 自签证书（WS-TLS / anytls 用）----------
 echo "==> 生成自签证书到 $CERT_DIR"
@@ -119,3 +143,11 @@ echo "==> 完成。查看状态："
 echo "  systemctl status xray hysteria sing-box cloudflared"
 echo "  ss -lntup | grep -E '8443|8444|8445|8446|8447'"
 echo "提示：云厂商安全组（AWS 安全组 / 厂商防火墙）还需在控制台同步放行上述端口。"
+
+echo
+echo "==> 凭据回显（客户端配置需要填，妥善保存；私钥只在服务端）"
+echo "  UUID                = $UUID"
+echo "  Reality 公钥        = $REALITY_PUBLIC_KEY"
+echo "  Reality shortId     = $REALITY_SHORT_ID"
+echo "  hy2 密码            = $HY2_PASSWORD"
+echo "  anytls 密码         = $ANYTLS_PASSWORD"
