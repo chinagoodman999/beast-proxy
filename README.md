@@ -63,7 +63,8 @@
     ├── security-hardening.md        # 防蹭排查与凭据轮换留档
     ├── tunnel-migration.md          # Cloudflare Tunnel 迁移留档
     ├── tunnel-domain.md              # 临时隧道随机域名 vs 命名隧道固定域名
-    └── cfpilot.md                   # CFPilot 上游开源面板对接说明
+    ├── cfpilot.md                   # CFPilot 上游开源面板对接说明
+    └── manual-steps.md              # 人工/控制台操作分步指南
 ```
 
 ## 三、软件清单
@@ -228,7 +229,7 @@ cp configs/clash-mac.example.yaml configs/clash-mac.yaml
 
 **凭据自动生成**：`.env` 里 UUID、两段密码、Reality shortId、Reality 密钥对留空即由脚本随机生成，部署结尾回显公钥/密码；已填的值不覆盖。
 
-**仍需人工 / 控制台（脚本替代不了）：**
+**仍需人工 / 控制台（脚本替代不了），分步操作见 `docs/manual-steps.md`：**
 
 | 环节 | 说明 | 能否命令行 |
 |---|---|---|
