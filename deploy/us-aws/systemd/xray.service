@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=/opt/proxy/bin/xray/xray run -config /opt/proxy/conf/xray.json
+ExecStart=/opt/proxy/bin/xray run -config /opt/proxy/conf/xray.json
 Restart=on-failure
 RestartSec=3
 

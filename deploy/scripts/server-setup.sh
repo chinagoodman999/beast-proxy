@@ -104,6 +104,7 @@ if [[ ! -f "$CERT_DIR/cert.pem" ]]; then
   $sudo openssl req -new -x509 -days 3650 -key "$CERT_DIR/key.pem" \
     -out "$CERT_DIR/cert.pem" -subj "/CN=${CERT_CN:-us.local}"
 fi
+$sudo mkdir -p /var/log/xray
 
 # ---------- 5. 渲染服务端配置（占位符 -> 环境变量）----------
 echo "==> 渲染配置到 $CONF_DIR"

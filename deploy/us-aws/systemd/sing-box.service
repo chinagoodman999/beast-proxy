@@ -4,7 +4,7 @@ After=network.target
 
 [Service]
 Type=simple
-ExecStart=/opt/proxy/bin/sing-box-1.14.9-linux-amd64/sing-box run -c /opt/proxy/conf/singbox.json
+ExecStart=/opt/proxy/bin/sing-box run -c /opt/proxy/conf/singbox.json
 Restart=on-failure
 RestartSec=3
 

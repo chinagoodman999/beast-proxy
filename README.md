@@ -224,10 +224,22 @@ cp configs/clash-mac.example.yaml configs/clash-mac.yaml
 
 ### 6.4 部署边界（先说清）
 
-- **服务端**可做到「填 `.env` + 跑一个脚本」起服务：美国 `server-setup.sh`、香港 `hk-setup.sh`；二进制下载走官方 latest release，架构若非 amd64 或版本有锁，改脚本顶部变量。
-- **凭据自动生成**：`.env` 里 UUID、两段密码、Reality shortId、Reality 密钥对留空即由脚本随机生成，部署结尾回显公钥/密码；已填的值不覆盖。
-- **隧道域名**：临时 quick tunnel 域名随机、重启就变，只适合调试；长期固定域名需走命名隧道（自有域名托管在 CF 账号），详见 `docs/tunnel-domain.md`。
-- **客户端**是 GUI 导入：模板填好占位符后在 Verge / 手机客户端导入，无法纯命令行完成（手机尤其手动）。
+**服务端两台 VPS：命令行可闭环。** `clone → cp .env.example .env → 跑对应脚本`，脚本完成：装二进制 → 生成凭据 → 渲染配置 → 自签证书 → 起 systemd → 放行本机 ufw/iptables。
+
+**凭据自动生成**：`.env` 里 UUID、两段密码、Reality shortId、Reality 密钥对留空即由脚本随机生成，部署结尾回显公钥/密码；已填的值不覆盖。
+
+**仍需人工 / 控制台（脚本替代不了）：**
+
+| 环节 | 说明 | 能否命令行 |
+|---|---|---|
+| 云厂商安全组 | AWS 安全组 / 厂商防火墙放行 TCP/UDP 端口；脚本只管本机 ufw/iptables | ❌ 控制台手动 |
+| 固定隧道域名 | 命名隧道要在 CF 账号建隧道、绑自有子域、拿 token；临时 quick tunnel 域名随机、重启就变 | ❌ 控制台或带 Zone/DNS 权限的 API；脚本只消费已有 token |
+| 客户端导入 | 模板填好占位符后在 Verge / 手机客户端 GUI 导入 | ❌ GUI 手动 |
+| 客户端凭据回填 | 服务端脚本回显的 UUID、公钥、密码、shortId 需手工填回客户端 yaml（脚本生成在服务端，不写回客户端模板） | ❌ 手工 |
+| WARP 私钥 / Hiddify 密钥 / CFPilot token·域名 | 来自各自独立组件（wgcf 注册、hiddify 入站、CFPilot 面板），未纳入自动生成 | ❌ 外部获取 |
+
+- **隧道域名**：临时 quick tunnel 域名随机、重启就变，只适合调试；长期固定域名需走命名隧道，详见 `docs/tunnel-domain.md`。
+- **未在干净新机实跑**：二进制 latest release 资产名/架构、防火墙实际生效尚未在空白机器验证一轮；默认 amd64，架构不同改脚本顶部变量。
 - **香港侧** **cf-relay**（20001–20008 中继）、**webring 各 Web vhost**、openvpn 遗留不在一键脚本范围，详见 `deploy/hk-vps/README.md`。
 
 ## 七、维护步骤

@@ -89,6 +89,7 @@ if [[ ! -f /root/certs/cert.pem ]]; then
 fi
 $SUDO cp -n /root/certs/cert.pem /etc/hysteria/server.crt
 $SUDO cp -n /root/certs/key.pem  /etc/hysteria/server.key
+$SUDO mkdir -p /var/log/xray
 
 # ---------- 4. 渲染配置 ----------
 echo "==> 渲染服务端配置"
@@ -106,13 +107,40 @@ render xray.example.json    /usr/local/etc/xray/config.json
 render singbox.example.json /etc/sing-box/config.json
 render hy2.example.yaml     /etc/hysteria/config.yaml
 
-# nginx SNI 分流（Web 域名占位；纯代理时留空，模板 default 已走 xray）
+# nginx SNI 分流：有 Web 域名才挂 web_entry 分支；留空则纯代理，default 全走 xray
 $SUDO mkdir -p /etc/nginx/stream.d
-$SUDO cp "$HK/nginx/sni443.conf.example" /etc/nginx/stream.d/sni443.conf
-$SUDO sed -i \
-  -e "s#<WEB_DOMAIN_1>#${WEB_DOMAIN_1:-_}#g" \
-  -e "s#<WEB_DOMAIN_2>#${WEB_DOMAIN_2:-_}#g" \
-  /etc/nginx/stream.d/sni443.conf
+if [[ -n "${WEB_DOMAIN_1:-}" || -n "${WEB_DOMAIN_2:-}" ]]; then
+  $SUDO cp "$HK/nginx/sni443.conf.example" /etc/nginx/stream.d/sni443.conf
+  $SUDO sed -i \
+    -e "s#<WEB_DOMAIN_1>#${WEB_DOMAIN_1:-}#g" \
+    -e "s#<WEB_DOMAIN_2>#${WEB_DOMAIN_2:-}#g" \
+    /etc/nginx/stream.d/sni443.conf
+else
+  $SUDO tee /etc/nginx/stream.d/sni443.conf >/dev/null <<'EOF'
+upstream xray_reality { server 127.0.0.1:10443; }
+server {
+    listen 443;
+    listen [::]:443;
+    ssl_preread on;
+    proxy_pass http://xray_reality;
+    proxy_protocol on;
+    proxy_connect_timeout 5s;
+    proxy_timeout 12h;
+    proxy_socket_keepalive on;
+}
+EOF
+fi
+
+# 确保 nginx.conf 顶层引入 stream.d（幂等，已存在则不重复追加）
+NGINX_CONF=/etc/nginx/nginx.conf
+if ! $SUDO grep -q 'include /etc/nginx/stream.d/\*.conf;' "$NGINX_CONF"; then
+  $SUDO tee -a "$NGINX_CONF" >/dev/null <<'EOF'
+
+stream {
+    include /etc/nginx/stream.d/*.conf;
+}
+EOF
+fi
 
 # ---------- 5. systemd ----------
 echo "==> 安装并启用 systemd 服务"
