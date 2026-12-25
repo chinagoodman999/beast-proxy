@@ -7,7 +7,7 @@
   "inbounds": [
     {
       "listen": "0.0.0.0",
-      "port": 8444,
+      "port": <PORT_REALITY>,
       "protocol": "vless",
       "settings": {
         "clients": [
@@ -38,7 +38,7 @@
     {
       "tag": "ws-in",
       "listen": "0.0.0.0",
-      "port": 8445,
+      "port": <PORT_WS_TLS>,
       "protocol": "vless",
       "settings": {
         "clients": [
@@ -70,7 +70,7 @@
     {
       "tag": "ws-cf",
       "listen": "127.0.0.1",
-      "port": 8447,
+      "port": <PORT_WS_CF>,
       "protocol": "vless",
       "settings": {
         "clients": [

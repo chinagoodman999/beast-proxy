@@ -8,7 +8,7 @@
       "type": "anytls",
       "tag": "anytls-in",
       "listen": "::",
-      "listen_port": 8446,
+      "listen_port": <PORT_ANYTLS>,
       "users": [
         {
           "password": "<US_ANYTLS_PASSWORD>"

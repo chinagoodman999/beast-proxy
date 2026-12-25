@@ -241,7 +241,10 @@ cp configs/clash-mac.example.yaml configs/clash-mac.yaml
 | WARP 私钥 / Hiddify 密钥 / CFPilot token·域名 | 来自各自独立组件（wgcf 注册、hiddify 入站、CFPilot 面板），未纳入自动生成 | ❌ 外部获取 |
 
 - **隧道域名**：临时 quick tunnel 域名随机、重启就变，只适合调试；长期固定域名需走命名隧道，详见 `docs/tunnel-domain.md`。
-- **未在干净新机实跑**：二进制 latest release 资产名/架构、防火墙实际生效尚未在空白机器验证一轮；默认 amd64，架构不同改脚本顶部变量。
+- **架构自适应**：脚本按 `uname -m` 自动选 amd64/arm64 下载对应 release 资产；非 x86_64/aarch64 会报错退出。
+- **防火墙兜底**：检测到 ufw 则放行并在未启用时 `--force enable`；无 ufw 的系统提示手工放 iptables/nftables。部署结尾自动做端口监听自测（OK/DOWN）。
+- **端口联动**：美国站公网端口由 `.env` 的 `PORT_*` 渲染进模板；香港站编排不同，端口以 `hk-vps/conf` 模板为准。内部回源端口（US 8447、HK 10443）固定。
+- **未在干净新机实跑**：二进制 latest release 资产名、防火墙实际生效尚未在空白机器完整验证一轮。
 - **香港侧** **cf-relay**（20001–20008 中继）、**webring 各 Web vhost**、openvpn 遗留不在一键脚本范围，详见 `deploy/hk-vps/README.md`。
 
 ## 七、维护步骤

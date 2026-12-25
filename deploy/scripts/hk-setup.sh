@@ -39,8 +39,12 @@ $SUDO apt-get update -y
 $SUDO apt-get install -y curl tar unzip openssl nginx jq
 
 # ---------- 2. 二进制到 /usr/local/bin ----------
-echo "==> 准备二进制"
-ARCH="amd64"
+case "$(uname -m)" in
+  x86_64|amd64) ARCH="amd64";;
+  aarch64|arm64) ARCH="arm64";;
+  *) echo "!! 不支持的架构 $(uname -m)，请改脚本 ARCH" >&2; exit 1;;
+esac
+echo "==> 准备二进制（架构 $ARCH）"
 install_xray() {
   if command -v xray >/dev/null 2>&1; then return; fi
   local t; t="$(mktemp -d)"
@@ -170,15 +174,41 @@ for u in xray-iptables hysteria-iptables; do
   $SUDO systemctl enable --now "$u" || true
 done
 
+# ---------- 5.5 防火墙兜底 ----------
+# xray-iptables / hysteria-iptables 已放行 TCP 443、UDP 8443；anytls 8445 TCP 补放行。
+if command -v ufw >/dev/null 2>&1; then
+  $SUDO ufw allow 443/tcp  || true
+  $SUDO ufw allow 8443/udp || true
+  $SUDO ufw allow 8445/tcp || true
+  $SUDO ufw status | grep -q "Status: active" || $SUDO ufw --force enable || true
+else
+  $SUDO iptables -C INPUT -p tcp --dport 8445 -j ACCEPT 2>/dev/null || $SUDO iptables -A INPUT -p tcp --dport 8445 -j ACCEPT
+fi
+
 # ---------- 6. nginx 校验重载 ----------
 echo "==> 校验并重载 nginx"
 $SUDO nginx -t
 $SUDO systemctl reload nginx || $SUDO systemctl restart nginx
 
+# ---------- 6.5 端口监听自测 ----------
+echo "==> 端口监听自测"
+probe_port() { # <端口> <协议> <说明>
+  local p="$1" proto="$2" label="$3"
+  if ss -lntu 2>/dev/null | grep -q ":${p}\b"; then
+    echo "  [OK]   ${label} :${p}/${proto}"
+  else
+    echo "  [DOWN] ${label} :${p}/${proto}（检查 systemctl 状态与日志）"
+  fi
+}
+probe_port 443   tcp "nginx(SNI)"
+probe_port 8443  udp "hysteria2"
+probe_port 8445  tcp "anytls"
+probe_port 10443 tcp "reality(回源)"
+
 echo "==> 完成。核验："
 echo "  systemctl status xray sing-box-anytls hysteria cf-tunnel nginx"
 echo "  ss -lntup | grep -E '443|8443|8444|8445'; ss -lnudp | grep 8443"
-echo "提示：云厂商安全组需另放行 TCP 443/8443/8445、UDP 8443。"
+echo "提示：云厂商安全组需另放行 TCP 443/8445、UDP 8443。"
 
 echo
 echo "==> 凭据回显（客户端配置需要填，妥善保存；私钥只在服务端）"

@@ -49,8 +49,12 @@ $sudo apt-get install -y curl tar unzip openssl ufw jq
 $sudo mkdir -p "$BIN_DIR" "$CONF_DIR" "$CERT_DIR"
 
 # ---------- 3. 下载二进制 ----------
-ARCH="amd64"
-echo "==> 准备二进制到 $BIN_DIR"
+case "$(uname -m)" in
+  x86_64|amd64) ARCH="amd64";;
+  aarch64|arm64) ARCH="arm64";;
+  *) echo "!! 不支持的架构 $(uname -m)，请改脚本顶部 ARCH" >&2; exit 1;;
+esac
+echo "==> 准备二进制到 $BIN_DIR（架构 $ARCH）"
 
 install_xray() {
   if command -v xray >/dev/null 2>&1; then return; fi
@@ -106,6 +110,13 @@ if [[ ! -f "$CERT_DIR/cert.pem" ]]; then
 fi
 $sudo mkdir -p /var/log/xray
 
+# 端口默认值（与 .env.example 一致；内部回源端口 8447 固定，不经 .env）
+PORT_HY2="${PORT_HY2:-8443}"
+PORT_REALITY="${PORT_REALITY:-8444}"
+PORT_WS_TLS="${PORT_WS_TLS:-8445}"
+PORT_ANYTLS="${PORT_ANYTLS:-8446}"
+PORT_WS_CF="${PORT_WS_CF:-8447}"
+
 # ---------- 5. 渲染服务端配置（占位符 -> 环境变量）----------
 echo "==> 渲染配置到 $CONF_DIR"
 render() { # <模板> <目标>
@@ -116,6 +127,11 @@ render() { # <模板> <目标>
     -e "s#<US_REALITY_SHORT_ID>#${REALITY_SHORT_ID}#g" \
     -e "s#<US_HY2_PASSWORD>#${HY2_PASSWORD}#g" \
     -e "s#<US_ANYTLS_PASSWORD>#${ANYTLS_PASSWORD}#g" \
+    -e "s#<PORT_HY2>#${PORT_HY2}#g" \
+    -e "s#<PORT_REALITY>#${PORT_REALITY}#g" \
+    -e "s#<PORT_WS_TLS>#${PORT_WS_TLS}#g" \
+    -e "s#<PORT_ANYTLS>#${PORT_ANYTLS}#g" \
+    -e "s#<PORT_WS_CF>#${PORT_WS_CF}#g" \
     -e "s#us.local#${CERT_CN:-us.local}#g" \
     "$CONF_DIR/$2"
 }
@@ -150,14 +166,36 @@ done
 
 # ---------- 7. 放行端口 ----------
 echo "==> 防火墙放行端口"
-$sudo ufw allow "${PORT_HY2:-8443}/udp"  || true
-$sudo ufw allow "${PORT_REALITY:-8444}/tcp" || true
-$sudo ufw allow "${PORT_WS_TLS:-8445}/tcp"  || true
-$sudo ufw allow "${PORT_ANYTLS:-8446}/tcp"  || true
+if command -v ufw >/dev/null 2>&1; then
+  $sudo ufw allow "${PORT_HY2}/udp"   || true
+  $sudo ufw allow "${PORT_REALITY}/tcp" || true
+  $sudo ufw allow "${PORT_WS_TLS}/tcp"  || true
+  $sudo ufw allow "${PORT_ANYTLS}/tcp" || true
+  # ufw 未启用时顺带启用；已有规则不被覆盖。非交互避免卡在确认。
+  $sudo ufw status | grep -q "Status: active" || $sudo ufw --force enable || true
+else
+  echo "!! 未检测到 ufw；若系统用 iptables/nftables，请手工放行上述 TCP/UDP 端口"
+fi
+
+# ---------- 8. 部署后端口自测 ----------
+echo "==> 端口监听自测"
+probe_port() { # <端口> <协议> <说明>
+  local p="$1" proto="$2" label="$3"
+  if ss -lntu 2>/dev/null | grep -q ":${p}\b"; then
+    echo "  [OK]   ${label} :${p}/${proto}"
+  else
+    echo "  [DOWN] ${label} :${p}/${proto}（检查 systemctl 状态与日志）"
+  fi
+}
+probe_port "$PORT_HY2"    udp "hysteria2"
+probe_port "$PORT_REALITY" tcp "reality"
+probe_port "$PORT_WS_TLS"  tcp "ws-tls"
+probe_port "$PORT_ANYTLS" tcp "anytls"
+probe_port "$PORT_WS_CF"   tcp "ws-cf(回源)"
 
 echo "==> 完成。查看状态："
 echo "  systemctl status xray hysteria sing-box cloudflared"
-echo "  ss -lntup | grep -E '8443|8444|8445|8446|8447'"
+echo "  ss -lntup | grep -E '${PORT_HY2}|${PORT_REALITY}|${PORT_WS_TLS}|${PORT_ANYTLS}|${PORT_WS_CF}'"
 echo "提示：云厂商安全组（AWS 安全组 / 厂商防火墙）还需在控制台同步放行上述端口。"
 
 echo

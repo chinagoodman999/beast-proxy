@@ -33,6 +33,8 @@ result.csv
 # ── 本地正式配置（只保留 *.example 模板）──
 configs/clash-mac.yaml
 configs/clash-ios.yaml
+subscription/mac.yaml
+subscription/ios.yaml
 
 # ── 临时工具目录 ──
 .tools/
