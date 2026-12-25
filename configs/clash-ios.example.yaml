@@ -1,7 +1,10 @@
 # iOS Clash Mi 配置 · 维护于 2026-12-25
 # 出口层在上：Google出口 / Muse出口 / Cloudflare出口 / 网站出口 / GPT出口
 # 节点层：美国优选 / 香港优选 / CFPilot（订阅每小时刷新，不写死节点）/ warp自动（兜底）
-# iOS 无本地代理，出口链按 港→美→CFPilot→warp 编排
+# iOS 无本地代理，出口链按 港→美→CFPilot→warp 编排，候选不含 usque/Hiddify
+#
+# 分组三层：全局线路（汇总候选）→ 出口层（按业务挑出口）→ 节点层（按地区聚合）
+# APNs / 系统服务直连规则置顶，见 rules 开头说明。
 mixed-port: 7890
 allow-lan: false
 mode: rule
@@ -290,6 +293,8 @@ proxy-providers:
       url: https://cp.cloudflare.com/generate_204
       interval: 300
 proxy-groups:
+# ── 全局选线汇总：候选按优先级排序，fallback 判死自动切；探测目标用轻量 204 ──
+# 链路顺序：CFPilot → 香港优选 → 美国优选 → warp自动 → DIRECT（iOS 无本地代理，不含 usque/Hiddify）
 - name: 全局线路
   type: fallback
   url: https://cp.cloudflare.com/generate_204
@@ -400,7 +405,8 @@ proxy-groups:
   timeout: 8000
   max-failed-times: 2
 rules:
-# 苹果 APNs / 服务直连（窄口径，置顶防误带）
+# 苹果 APNs / 系统服务直连（窄口径，必须置顶）：APNs 推送、激活、iCloud 等流量一旦走代理，
+# 会出现收不到推送、激活失败；只放苹果网段与域名，勿扩大到其他服务。
 - IP-CIDR,17.0.0.0/8,DIRECT,no-resolve
 - DOMAIN-SUFFIX,apple.com,DIRECT
 - DOMAIN-SUFFIX,openai.com,GPT出口

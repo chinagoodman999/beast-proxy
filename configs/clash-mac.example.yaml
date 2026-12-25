@@ -1,7 +1,13 @@
 # Clash Verge 主配置（Mac，CFPilot 优选 + Warp 兜底 + Hiddify 出 Google）· 维护于 2026-12-23
 # Google/Gemini 走本地 Hiddify（socks5 127.0.0.1:12334），必须保持 Hiddify 运行
 # 用法：Clash Verge Rev -> 配置 -> 导入此文件 -> 启用 -> 开启 TUN 模式
-# 效果：只有 rules 里列出的应用走 Hiddify，其他全部直连
+# 效果：只有 rules 里列出的应用走代理，其余直连
+#
+# 分组三层（卡片从上到下）：
+#   1. 全局线路：汇总所有候选的选线组，排在卡片第一位，fallback 判死自动切换
+#   2. 出口层：按业务挑出口（Google / GPT / Muse / Cloudflare / 网站），各自对齐业务探测目标
+#   3. 节点层：按地区聚合（香港优选 / 美国优选 / CFPilot / warp自动），供上层引用
+# APNs / 系统服务直连规则置顶，见 rules 开头说明。
 
 mixed-port: 7890
 allow-lan: false
@@ -320,7 +326,8 @@ proxy-providers:
       interval: 300
 
 proxy-groups:
-  # ── 全局选线汇总（卡片第一位）──
+  # ── 全局选线汇总（卡片第一位）：候选按优先级排序，fallback 判死自动切；探测目标用轻量 204 ──
+  # 链路顺序：CFPilot → 香港优选 → 美国优选 → usque → Hiddify → warp自动 → DIRECT
   - name: 全局线路
     type: fallback
     url: https://cp.cloudflare.com/generate_204
@@ -328,7 +335,7 @@ proxy-groups:
     timeout: 5000
     max-failed-times: 2
     proxies: [CFPilot, 香港优选, 美国优选, usque, Hiddify, warp自动, DIRECT]
-  # ── 出口层（卡片在上）──
+  # ── 出口层（卡片在上）：每组探测目标对齐自身业务域名，链路顺序按业务优先级 ──
   - name: Google出口
     type: fallback
     url: https://www.google.com/generate_204
@@ -393,7 +400,8 @@ proxy-groups:
     type: select
     proxies: [hiddify]
 rules:
-  # 苹果 APNs / 服务直连（窄口径，置顶防被 gfw 等规则误带）
+  # 苹果 APNs / 系统服务直连（窄口径，必须置顶）：APNs 推送、激活、iCloud 等流量一旦走代理，
+  # 会出现收不到推送、激活失败；只放苹果网段与域名，勿扩大到其他服务，避免把正常流量误带直连。
   - IP-CIDR,17.0.0.0/8,DIRECT,no-resolve
   - DOMAIN-SUFFIX,apple.com,DIRECT
   # cfst 测速进程直连：代理常开下测速不进代理，保证优选结果真实
