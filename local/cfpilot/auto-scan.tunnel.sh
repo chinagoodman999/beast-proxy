@@ -52,16 +52,16 @@ CFPILOT="$(command -v cfpilot || true)"
 [ -z "$CFPILOT" ] && CFPILOT="/opt/homebrew/bin/cfpilot"
 : "${DRY_RUN:=0}"
 
-# ── 隧道形态静态优选自动回写（新增层；默认只回写 yaml + 重建产物，不发布、不同步本机）──
-: "${PUB_SUB:="$HOME/pub-sub"}"          # 订阅产物目录（含 mac.yaml/ios.yaml/worker/）；部署时改为实际路径，或用环境变量 PUB_SUB 覆盖
+# ── 隧道形态静态优选自动回写（新增层；默认回写 yaml + 重建产物 + 发布 Pages + 同步本机，可用开关关闭）──
+: "${PUB_SUB:="$HOME/pub-sub"}"  # 订阅产物目录（mac.yaml/ios.yaml/worker）；可用环境变量 PUB_SUB 覆盖
 MAC_YAML="$PUB_SUB/mac.yaml"
 IOS_YAML="$PUB_SUB/ios.yaml"
 WORKER_DIR="$PUB_SUB/worker"
 NODE_BIN="/opt/homebrew/bin/node"
-: "${VERGE_PROFILE:="$HOME/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles/<PROFILE_ID>.yaml"}"  # Verge 当前订阅 profile（profiles.yaml 的 current 对应文件）；用环境变量覆盖
+: "${VERGE_PROFILE:="$HOME/Library/Application Support/io.github.clash-verge-rev.clash-verge-rev/profiles/<PROFILE_ID>.yaml"}"  # Verge 当前订阅 profile（profiles.yaml 的 current 对应文件）；可用环境变量覆盖
 RT_CONFIG="/Library/Application Support/clash-verge-service/users/501/runtime/config.yaml"  # root 合成件（SAFE_PATHS 唯一放行目录）
 VERGE_MIXED_PORT=7897   # Verge 全局 verge_mixed_port，payload 重载时覆写 profile 内 7890
-# 三字母 colo → 自有隧道分组：HKG 配香港隧道（HK_ORIGIN），LAX/SJC 配美国隧道（US_ORIGIN）
+# 三字母 colo → 自有隧道分组：HKG 配香港隧道(HK_ORIGIN)，LAX/SJC 配美国隧道(US_ORIGIN)
 HK_COLOS="HKG"
 US_COLOS="LAX,SJC"
 TUNNEL_TOP=3                              # 每组回填条数（对应优选①②③）
@@ -551,14 +551,20 @@ PY
     if [ "$before_md5" != "$after_md5" ]; then TUNNEL_CHANGED=1; fi
   fi
 
-  # 4) 重建 Worker 内嵌产物
+  # 4) 重建 Worker 内嵌产物（仅 yaml 确有变化时；DRY 只预览，绝不写 dist）
   if [ "$DO_BUILD_WORKER" = "1" ]; then
-    log "重建 Worker 产物：$NODE_BIN $WORKER_DIR/build.js"
-    run "$NODE_BIN" "$WORKER_DIR/build.js"
+    if [ "$DRY_RUN" = "1" ]; then
+      log "DRY: 将重建 Worker 产物：$NODE_BIN $WORKER_DIR/build.js"
+    elif [ "$TUNNEL_CHANGED" = "1" ]; then
+      log "重建 Worker 产物：$NODE_BIN $WORKER_DIR/build.js"
+      run "$NODE_BIN" "$WORKER_DIR/build.js"
+    else
+      log "yaml 无实际变化，跳过 Worker 产物重建"
+    fi
   fi
 }
 
-# ---------- 线上发布（代理恢复后；默认关闭，DO_PUBLISH=1 才执行） ----------
+# ---------- 线上发布（代理恢复后；默认开启，DO_PUBLISH=0 关闭；仅在 yaml 有变化时由 finalize 调用） ----------
 publish_worker() {
   [ "$DO_PUBLISH" = "1" ] || { log "线上发布未开启（DO_PUBLISH=0），产物仅本地重建"; return 0; }
   [ "$DRY_RUN" = "1" ] && { log "DRY: wrangler pages deploy sub-portal"; return 0; }
