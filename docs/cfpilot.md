@@ -82,6 +82,20 @@ Cloudflare 代理微内核 + 真连接优选面板：控制面（Web 面板/订�
 - 手动强制跑：`FORCE=1 ./auto-scan.sh`；只演练不改动：`DRY_RUN=1 ./auto-scan.sh`；
 - 本机用 `pmset repeat wake` 定时唤醒（只从睡眠唤醒，关机不自启）。
 
+### 双脚本编排（动态池回填 + 隧道静态回写）
+
+当体系里同时存在「上游动态优选池」和「自有隧道静态优选节点」两类节点时，用两个独立脚本错峰跑，避免并发关闭/恢复代理栈：
+
+- **运行版（动态池回填）**：只把优选 IP 回填上游面板动态池（provider），不改订阅外壳节点；06:00 触发，独立节流状态文件。
+- **变体（隧道静态回写）**：在运行版之后触发（如 06:05）。开头先轮询等运行版进程退出，再静置约 5 分钟才进入本轮；`FORCE=1` / `DRY_RUN=1` 跳过等待。它把本轮 scan 结果按机房（colo）分组，TCP 延迟升序各取若干，直连探活自有隧道后端（400/2xx/401/403 算可达，502/超时剔除），只替换订阅外壳里自有隧道静态节点的 `server` 行，UUID/SNI/Host/WS 路径原样保留，再重建订阅产物。
+- 两个脚本各用独立节流状态文件，互不污染；发布线上、同步本机 profile 等动作由环境变量开关控制（默认全开，可逐项关）。
+
+### 本机内核重载口径（Clash Verge Rev）
+
+- Verge 控制器（unix socket）对 reload 的文件路径有白名单（SAFE_PATHS），通常只放行 root 合成的 `runtime/` 目录；home 下 profile 路径传 `PUT /configs?force=true` 会被 400 拒（"path is not subpath of home directory"）。
+- `runtime/config.yaml` 是 root 合成件，普通用户命令行不可改写；非交互可行链路：① 把生成的订阅 yaml 覆盖用户态 profile 文件；② 用 profile 文本作 **payload** 直载（`PUT /configs?force=true`，body `{"payload":<完整yaml>,"force":true}`，不走 path 即绕过目录校验），payload 内把混合端口覆写为 Verge 全局端口；③ 重载后 `PUT /providers/proxies/<name>` 重拉动态池。
+- 若 payload 解析失败，回退 `path=runtime` 重载保内核不悬空；静态节点最终仍以 Verge 重新激活订阅后合成的 runtime 为准。
+
 ### 已知坑
 
 - scan 内取令牌偶发 `fetch failed`（直连握手异常被 CLI 吞掉），靠第 7 步恢复后兜底补回填兜住，结果不丢；

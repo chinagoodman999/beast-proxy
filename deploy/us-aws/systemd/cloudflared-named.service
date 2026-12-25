@@ -5,6 +5,8 @@ After=network.target
 [Service]
 Type=simple
 EnvironmentFile=/etc/cloudflared/tunnel.env
+# 默认 QUIC(UDP 7844)；部分网络 UDP 被限速/丢包时强制走 HTTP/2(TCP)，规避传输层抖动
+Environment=TUNNEL_TRANSPORT_PROTOCOL=http2
 ExecStart=/opt/proxy/bin/cloudflared tunnel run --token ${TUNNEL_TOKEN} --no-autoupdate
 Restart=on-failure
 RestartSec=5
