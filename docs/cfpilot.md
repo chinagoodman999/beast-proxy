@@ -43,6 +43,52 @@ Cloudflare 代理微内核 + 真连接优选面板：控制面（Web 面板/订�
 - 数据面用 Workers 时再加：Workers Admin。
 - 优选扫描：`cfpilot scan`（或 `npx -y cfpilot@latest scan`），跑之前关掉本机代理/TUN。
 
+## 自动优选脚本与定时（本机运维留档）
+
+仓库内 `local/cfpilot/auto-scan.sh` 是把上面的手动扫描固化成一轮全自动流程，部署时拷到 `~/.local/share/cfpilot-scan/`，域名占位 `<DATA_HOST>` / `<PANEL_HOST>` 替换为自有值。
+
+### 一轮流程
+
+1. **读凭据与现有候选**：从面板配置读面板密码，拉现有优选 IP 作为候选；
+2. **同步积累池**：`source sync` 拉公开清单/ RIPE 统计，并入面板现有节点；
+3. **退代理纯直连**：先关 TUN → 退出各代理 GUI（残留普通进程 TERM→KILL 补杀）→ 清代理 env → 等路由/DNS 稳定；特权 Helper（root 守护、KeepAlive）不硬杀，普通权限杀不掉且会被拉起；
+4. **面板直连预检**：纯直连重试若干次，失败仅告警不中断；
+5. **执行扫描**：`cfpilot scan --sample 6556 --family auto --top N --push-mode overwrite`，纯直连裸 socket 探活；
+6. **结果层收口**：按国家白名单（ISO2）过滤，再按速度门槛 `<2 MB/s` 直接剔除；不足 N 条留实际条数，不补位；
+7. **兜底回填**：若 scan 内回填/令牌失败，结果先落盘；恢复代理后再走 login → scanner-token → preferred-ips 补写一次；
+8. **恢复代理**：只重启 Usque / Clash Verge，TUN 按原值 PATCH 并读回确认（失败重试），最后强制重拉 provider 下发新节点。
+
+### 关键参数（脚本顶部 CONFIG）
+
+| 参数 | 含义 | 默认 |
+| --- | --- | --- |
+| `TOP` | 回填优选条数 | 20 |
+| `SPEED_MIN` | 速度门槛（MB/s），低于剔除 | 2.0 |
+| `SAMPLE` | 官方网段采样数（不走积累池时生效） | 6556 |
+| `FAMILY` | 地址族：auto / v4 / v6 / both | auto |
+| `COUNTRIES` | 国家白名单 ISO2，逗号分隔；留空不限 | 见脚本 |
+| `INTERVAL_DAYS` | 轮次节流天数（LaunchAgent 每天唤醒，脚本内判跳） | 3 |
+| `PUSH_MODE` | overwrite=清空池写 topN；incremental=保留补新 | overwrite |
+
+### 积累池与候选来源
+
+- 本地积累池文件 `~/.cfpilot/external-candidates.json`，后台持续积累，带 `failCount / successCount / status / sources` 等字段；
+- 候选三选一互斥：`--from-pool`（本地池）/ `--ip-file`（指定文件）/ 官方网段 `--sample`；
+- 本地池上限小、只适合后台积累；要几千候选必须走官方大采样。本轮自动扫描走 `--sample`，池仅作后台积累。
+
+### 定时挂载
+
+- plist 模板：`local/launchd/cfpilot-scan.plist.example`，`StartCalendarInterval` 每天 06:00；节流在脚本内（`INTERVAL_DAYS`），未到天数自动退出；
+- 手动强制跑：`FORCE=1 ./auto-scan.sh`；只演练不改动：`DRY_RUN=1 ./auto-scan.sh`；
+- 本机用 `pmset repeat wake` 定时唤醒（只从睡眠唤醒，关机不自启）。
+
+### 已知坑
+
+- scan 内取令牌偶发 `fetch failed`（直连握手异常被 CLI 吞掉），靠第 7 步恢复后兜底补回填兜住，结果不丢；
+- 客户端 TUN/全局模式下本机测速失真，扫描必须退到纯直连；
+- provider 首拉偶发 503，脚本内重试 2~3 次；
+- 改订阅/编排要改生成脚本，别手改产物（定时任务会还原）。
+
 ## 安全注意
 
 - 面板持有 Cloudflare Token 的**读写权限**，能部署/删除项目、读写 KV、查看订阅密钥；**只监听 `127.0.0.1`，不要暴露公网**。

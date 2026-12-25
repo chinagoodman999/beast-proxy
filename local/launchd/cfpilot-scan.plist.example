@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.cutandai.cfpilot.scan</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string><HOME>/.local/share/cfpilot-scan/auto-scan.sh</string>
+  </array>
+  <!-- 每天 06:00 唤醒；脚本内 INTERVAL_DAYS=3 节流，不足 3 天自动跳过 -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>6</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>RunAtLoad</key>
+  <false/>
+  <key>StandardOutPath</key>
+  <string><HOME>/.local/share/cfpilot-scan/launchd.out.log</string>
+  <key>StandardErrorPath</key>
+  <string><HOME>/.local/share/cfpilot-scan/launchd.err.log</string>
+</dict>
+</plist>

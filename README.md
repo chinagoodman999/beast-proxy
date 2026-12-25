@@ -44,7 +44,8 @@
 ├── local/
 │   ├── sing-box/config.example.json # 本地 sing-box 出站配置模板（urltest 选 hy2/reality）
 │   ├── cfst/refresh-cfst.py          # CF 边缘 IP 优选脚本（二次下载校验，路径环境变量可覆盖）
-│   └── launchd/                      # macOS 自启 / 定时 plist 模板（cloudflared / cfst / sing-box）
+│   ├── cfpilot/auto-scan.sh          # CFPilot 自动优选：退代理直连扫描→国家/速度收口→兜底回填→恢复
+│   └── launchd/                      # macOS 自启 / 定时 plist 模板（cloudflared / cfst / sing-box / cfpilot）
 ├── deploy/
 │   ├── scripts/
 │   │   ├── server-setup.sh           # 美国 VPS 一键部署：装二进制 → 渲染配置 → 起 systemd → 放行端口
@@ -247,7 +248,7 @@ cp configs/clash-mac.example.yaml configs/clash-mac.yaml
 
 1. **服务端**：改 `.env` 后重跑 `server-setup.sh`，或手动改 `CONF_DIR` 配置后 `systemctl restart <svc>`。
 2. **客户端**：复制 `configs/*.example.yaml`，填占位符，导入 Clash Verge / 手机客户端。
-3. **优选 IP**：本机跑 cfst 直连优选 CF 边缘 IP，把可用边缘 IP 落到地区聚合组。
+3. **优选 IP**：本机跑 cfst 直连优选 CF 边缘 IP，把可用边缘 IP 落到地区聚合组；CFPilot 面板优选走 `local/cfpilot/auto-scan.sh`（定时见 `local/launchd/cfpilot-scan.plist.example`，流程见 `docs/cfpilot.md`）。
 4. **订阅后端**：本地跑 `local-server.js` 调试；边缘常驻用 `build.js` 构建后部署到 CF Worker / Pages Functions。
 5. **改动后**：在 Verge 界面重载配置（或重启 Verge），规则与编排才下发到内核。
 
