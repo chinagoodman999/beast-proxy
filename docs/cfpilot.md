@@ -96,6 +96,16 @@ Cloudflare 代理微内核 + 真连接优选面板：控制面（Web 面板/订�
 - 发布线上、同步本机 profile 由环境变量开关控制（默认全开，可逐项关）；`DRY_RUN=1` 必须零写入（包括内联 python 改 yaml），只打印回写映射预览。
 - 模板与定时：变体脚本 `local/cfpilot/auto-scan.tunnel.sh`（部署到 `~/.local/share/cfpilot-scan/`；占位 `<DATA_HOST>` / `<PANEL_HOST>` / `<HK_TUNNEL_ORIGIN>` / `<US_TUNNEL_ORIGIN>` / `<PROFILE_ID>` 替换为自有值，订阅产物目录用环境变量 `PUB_SUB` 覆盖、默认 `$HOME/pub-sub`，运行版进程匹配可用 `PRIMARY_SCRIPT` 覆盖）；plist 模板 `local/launchd/cfpilot-scan.tunnel.plist.example`（每天 06:05、不设 `RunAtLoad`）。运行版模板仍是 `local/cfpilot/auto-scan.sh` + `local/launchd/cfpilot-scan.plist.example`（06:00）。两脚本文件名若与模板不同，务必让变体的 `PRIMARY_SCRIPT` 能匹配到运行版进程，否则等待/并发保护失效。
 
+### 发布闸、空结果降级与线上验收
+
+- **以内容变化为发布闸**：回写后比对两份 yaml 的 md5，只有 `TUNNEL_CHANGED=1` 才重建 Worker 产物、`wrangler pages deploy` 并同步本机 profile；IP 无变化时跳过构建 / 部署 / 重载（构建产物确定、部署幂等），避免无意义发布和断网重载。
+- **DRY 零写入边界**：`run()` 包装器只拦截它包住的外部命令（`node build.js`、wrangler、open、curl 等）；内联 python 改文件、shell 重定向 `>`、`cp`、`touch` 不经过 `run()`，必须各自加 `DRY_RUN` 守卫。演练前后记录 yaml / dist 的 md5，应完全不变。
+- **空结果降级**：`last-results.txt` 可能为 0 字节（扫描成功但结果提取落空）。A 复用分支要求结果非空且与成功标记同为今日 mtime；不满足时，到期日走兜底自扫，节流日则被"今日跳过"分支优先拦截、安静退出。节流只看成功标记的 mtime，不看其内容。
+- **线上验收（以分发端点实际内容为准）**：
+  - `GET /health` 返回 200；不带 key 请求订阅路径（如 `/mac`、`/ios`）返回 403；
+  - 带 `?key=<订阅密钥>` 返回明文 Clash yaml，核对目标节点"名称 → server"配对与本地源一致，不能只看本地文件或构建产物；
+  - 偶发 `http=000` 多为本地代理瞬断，重试即可，不要误判为线上故障。
+
 ### 本机内核重载口径（Clash Verge Rev）
 
 - Verge 控制器（unix socket）对 reload 的文件路径有白名单（SAFE_PATHS），通常只放行 root 合成的 `runtime/` 目录；home 下 profile 路径传 `PUT /configs?force=true` 会被 400 拒（"path is not subpath of home directory"）。
