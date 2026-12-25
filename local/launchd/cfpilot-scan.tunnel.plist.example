@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.cutandai.cfpilot.scan.tunnel</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string><HOME>/.local/share/cfpilot-scan/auto-scan.tunnel.sh</string>
+  </array>
+
+  <!-- 每天 06:05 触发，串在运行版 06:00 之后；脚本内 wait_for_primary 会等运行版退出再静置 5 分钟。
+       三分支：运行版节流跳过则跟随退出；运行版本轮成功则复用其结果只做隧道静态回写/发布/同步；
+       到期日运行版失败且非节流时，才关代理兜底自扫一轮。 -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key><integer>6</integer>
+    <key>Minute</key><integer>5</integer>
+  </dict>
+
+  <!-- 不设 RunAtLoad：开机补跑由运行版负责，变体仅日历触发，避免与运行版并发 -->
+
+  <key>StandardOutPath</key>
+  <string><HOME>/.local/share/cfpilot-scan/launchd-tunnel.out.log</string>
+  <key>StandardErrorPath</key>
+  <string><HOME>/.local/share/cfpilot-scan/launchd-tunnel.err.log</string>
+
+  <key>ProcessType</key>
+  <string>Background</string>
+</dict>
+</plist>

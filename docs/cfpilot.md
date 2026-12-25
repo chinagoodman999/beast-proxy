@@ -94,6 +94,7 @@ Cloudflare 代理微内核 + 真连接优选面板：控制面（Web 面板/订�
 - 节流结论以运行版**今日日志**为准，不能用成功标记的年龄判断（运行版刚成功后变体随即运行，年龄很小会被误判成节流）；变体自己的状态文件只记录最近回写时间，不参与节流。
 - 回写后的连通性默认用客户端内核 API 实测节点延迟（A 路径代理 / TUN 未关，`env -u` 清不掉 TUN 路由，直连探活会被劫持误判）；仅在显式开启探活且本轮已关代理（兜底路径）时才 `--resolve` 直连自有隧道后端，400/2xx/401/403 算可达、502/超时剔除。
 - 发布线上、同步本机 profile 由环境变量开关控制（默认全开，可逐项关）；`DRY_RUN=1` 必须零写入（包括内联 python 改 yaml），只打印回写映射预览。
+- 模板与定时：变体脚本 `local/cfpilot/auto-scan.tunnel.sh`（部署到 `~/.local/share/cfpilot-scan/`；占位 `<DATA_HOST>` / `<PANEL_HOST>` / `<HK_TUNNEL_ORIGIN>` / `<US_TUNNEL_ORIGIN>` / `<PROFILE_ID>` 替换为自有值，订阅产物目录用环境变量 `PUB_SUB` 覆盖、默认 `$HOME/pub-sub`，运行版进程匹配可用 `PRIMARY_SCRIPT` 覆盖）；plist 模板 `local/launchd/cfpilot-scan.tunnel.plist.example`（每天 06:05、不设 `RunAtLoad`）。运行版模板仍是 `local/cfpilot/auto-scan.sh` + `local/launchd/cfpilot-scan.plist.example`（06:00）。两脚本文件名若与模板不同，务必让变体的 `PRIMARY_SCRIPT` 能匹配到运行版进程，否则等待/并发保护失效。
 
 ### 本机内核重载口径（Clash Verge Rev）
 
