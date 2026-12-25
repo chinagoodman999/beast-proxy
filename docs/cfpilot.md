@@ -112,6 +112,27 @@ Cloudflare 代理微内核 + 真连接优选面板：控制面（Web 面板/订�
 - `runtime/config.yaml` 是 root 合成件，普通用户命令行不可改写；非交互可行链路：① 把生成的订阅 yaml 覆盖用户态 profile 文件；② 用 profile 文本作 **payload** 直载（`PUT /configs?force=true`，body `{"payload":<完整yaml>,"force":true}`，不走 path 即绕过目录校验），payload 内把混合端口覆写为 Verge 全局端口；③ 重载后 `PUT /providers/proxies/<name>` 重拉动态池。
 - 若 payload 解析失败，回退 `path=runtime` 重载保内核不悬空；静态节点最终仍以 Verge 重新激活订阅后合成的 runtime 为准。
 
+### 出口组按地区过滤（exclude-filter 非港组）
+
+业务出口（如 GPT）要求排除某地区时，不要把动态 provider 节点按地区塞进地区组，也不要改 provider 后端；做法是在该 provider 上新增一个专用过滤组，只给对应业务出口引用：
+
+```yaml
+- name: CFPilot-非港
+  type: fallback            # 故障转移：按顺序取第一个健康节点；要“自动选最快”才用 url-test
+  url: https://chatgpt.com  # 探测目标对齐该业务，而不是通用 204
+  interval: 120
+  timeout: 5000
+  max-failed-times: 3
+  use: [cfpilot]
+  exclude-filter: '(?i)(HKG|Hong[ _-]?Kong|香港|(^|[^A-Za-z])HK([^A-Za-z]|$))'
+```
+
+- `filter` 是“只保留匹配”，`exclude-filter` 是“排除匹配”。mihomo 的正则是 Go RE2，不支持负向先行 `(?!...)`，无法用一条 `filter` 表达“不含香港”，排除语义用 `exclude-filter`（需较新内核，v1.19 已验证；旧客户端可能静默忽略该字段，发布后必须核对组成员）。
+- 过滤只匹配**节点名**（地区码 / 中文地区名通常来自扫描时的 colo 映射），不是真实出口 IP；动态池国家会漂移、映射缺失或命名变更时会漏放“名字不带港、实际在港”的节点。要 100% 保证出口地区，只能让该业务只走地区确定的自有节点（固定 VPS / Reality 等），名称过滤仅作减少明显地区的辅助。
+- provider 按 `interval`（如 3600s）自动刷新，`exclude-filter` 是组属性，新节点拉取后自动重新过滤，无需改配置 / 重启 / 重新发布；只有命名规则变化才需要更新正则。
+- 原全量 provider 组（如 `CFPilot`）与 provider 后端保持不动，其他出口组继续引用；仅把目标业务出口的成员替换为过滤组。
+- 嵌套 fallback：外层业务组（探测业务域名）把过滤组当一个成员；若过滤组内“入口健康但业务不可达”，外层会切到下一个成员，不会让过滤组自动换第二个节点。需要组内也按业务可达性选节点时，把该组 `url` 设为业务域名。
+
 ### 已知坑
 
 - scan 内取令牌偶发 `fetch failed`（直连握手异常被 CLI 吞掉），靠第 7 步恢复后兜底补回填兜住，结果不丢；

@@ -368,7 +368,7 @@ proxy-groups:
     interval: 120
     timeout: 5000
     max-failed-times: 3
-    proxies: [香港优选, 美国优选, Hiddify, CFPilot]
+    proxies: [美国优选, Hiddify, CFPilot-非港]
   # ── 聚合节点层（卡片在下）──
   - name: 美国优选
     type: fallback
@@ -389,6 +389,15 @@ proxy-groups:
     interval: 300
     max-failed-times: 2
     use: [cfpilot]
+  # GPT 等业务专用：在动态池上排除香港节点（按节点名过滤，非真实出口 IP；详见 docs/cfpilot.md）
+  - name: CFPilot-非港
+    type: fallback
+    url: https://chatgpt.com
+    interval: 120
+    timeout: 5000
+    max-failed-times: 3
+    use: [cfpilot]
+    exclude-filter: '(?i)(HKG|Hong[ _-]?Kong|香港|(^|[^A-Za-z])HK([^A-Za-z]|$))'
   - name: warp自动
     type: fallback
     url: https://cp.cloudflare.com/generate_204

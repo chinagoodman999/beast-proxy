@@ -1,7 +1,7 @@
 # iOS Clash Mi 配置 · 维护于 2026-12-25
 # 出口层在上：Google出口 / Muse出口 / Cloudflare出口 / 网站出口 / GPT出口
 # 节点层：美国优选 / 香港优选 / CFPilot（订阅每小时刷新，不写死节点）/ warp自动（兜底）
-# iOS 无本地代理，出口链按 港→美→CFPilot→warp 编排，候选不含 usque/Hiddify
+# iOS 无本地代理，候选不含 usque/Hiddify；GPT 出口不使用香港，改用 CFPilot-非港 过滤组
 #
 # 分组三层：全局线路（汇总候选）→ 出口层（按业务挑出口）→ 节点层（按地区聚合）
 # APNs / 系统服务直连规则置顶，见 rules 开头说明。
@@ -348,9 +348,8 @@ proxy-groups:
 - name: GPT出口
   type: fallback
   proxies:
-  - 香港优选
   - 美国优选
-  - CFPilot
+  - CFPilot-非港
   url: https://chatgpt.com
   interval: 120
   timeout: 5000
@@ -392,6 +391,16 @@ proxy-groups:
   max-failed-times: 2
   use:
   - cfpilot
+# GPT 等业务专用：在动态池上排除香港节点（按节点名过滤，非真实出口 IP；详见 docs/cfpilot.md）
+- name: CFPilot-非港
+  type: fallback
+  url: https://chatgpt.com
+  interval: 120
+  timeout: 5000
+  max-failed-times: 3
+  use:
+  - cfpilot
+  exclude-filter: '(?i)(HKG|Hong[ _-]?Kong|香港|(^|[^A-Za-z])HK([^A-Za-z]|$))'
 - name: warp自动
   type: fallback
   proxies:
